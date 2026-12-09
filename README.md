@@ -1,39 +1,55 @@
-# Narendhiran's portfolio
+# Intelligence in Motion — Narendhiran's portfolio
 
-A buildless academic portfolio, closely following the proportions and simple image-and-text layout of [Ruchira Ray's website](https://ruchira.framer.ai/). It uses a neutral background, black text, blue links, compact citations, and plain project rows. Light and dark modes are supported.
+A new scroll-driven portfolio on `feat/kinetic-robotics-portfolio`. A procedural ceramic manipulator introduces the research through perception, replanning, and action, then leads into real project media, publications, and experience. The visual direction takes inspiration from [Tenztan's cinematic portfolio](https://www.tenztan.in/), with an original robotics scene and layout.
 
-## Preview locally
+## Preview
+
+No build or dependency installation is required. From this directory:
 
 ```sh
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
-Open http://127.0.0.1:4173. There is no package installation or build step. Use HTTP because the content is imported as a JavaScript module. GitHub Pages serves the repository root.
+Open **http://127.0.0.1:4173**. Use HTTP, since the scene uses JavaScript modules. GitHub Pages can serve this repository root directly. This branch does not change the production Pages source.
 
-## Edit
+[Desktop preview](preview/desktop.jpg) · [Mobile preview](preview/mobile.jpg) · [Research](preview/research.jpg) · [Projects](preview/projects.jpg) · [Publications](preview/publications.jpg) · [About](preview/about.jpg)
 
-- `content.js`: biography, social links, all four publications, projects, competition details, and clubs.
-- `styles.css`: layouts, typography, and both theme palettes.
-- `script.js`: content rendering, theme preferences, and accessible image/project dialogs.
-- `index.html`: search/social metadata, initial theme selection, local font preloads, and contact/CV fallback when JavaScript is disabled.
-- `assets/publications/`: actual architecture figures from the papers, plus smaller previews. See [figure sources](assets/publications/SOURCES.md).
-- `assets/images/`: optimized portrait, competition, and community images.
-- `assets/fonts/`: locally hosted DM Mono and Hammersmith One, with their SIL Open Font Licenses. No external font service is required.
+## Content and maintenance
 
-Publication metadata was checked against current arXiv records on 24 October 2026. The owner confirmed that the four papers are the complete Scholar list. Each entry includes the current title, complete author list in source order, year, paper link, diagram, and verified code/project links where available. The papers are labeled as arXiv records; submission or acceptance claims are not inferred. Figures open at a larger size with a PDF link. To add or update a paper, edit `publications.items` and record the figure source alongside the assets.
+- `index.html`: all visible portfolio content, links, metadata, and semantic HTML. Content remains available without JavaScript.
+- `styles.css`: responsive layouts, color and type, motion preferences, print styling.
+- `script.js`: navigation, reveal effects, publication filters, video playback, scroll progress, and persistent motion controls.
+- `robot-scene.js`: original Three.js geometry, lighting, scroll poses, and the final inverse-kinematics grasp. This is an illustrative scene, not an experiment or performance claim.
+- `resume.html` and `cv_4.pdf`: a new browser-printable résumé and PDF prepared from the supplied December 9, 2026 ZIP. The layout is new; the supplied roles, dates, publications, project details, and achievements are retained.
+- `assets/resume/`: the three original, unmodified LaTeX source files from the supplied ZIP.
+- `assets/kinetic/`: newly sourced project media, original fallback illustration, icon, and social image. See [sources](assets/kinetic/SOURCES.md).
+- `assets/vendor/`: pinned Three.js 0.170.0 and its MIT license. Fonts and runtime dependencies are local; visiting the portfolio makes no third-party runtime requests.
 
-The theme follows the operating system until a visitor saves a preference. It also works when browser storage is blocked.
+Publication status follows the supplied résumé: four under review (RSS 2027, ICRA 2027, AAMAS 2027, ICRA 2027), one accepted (Springer LNME 2025), and one preprint (arXiv 2025). An unprovided public URL is not invented for the rearrangement paper. The two international placements are labeled research internships; institutions are not presented as endorsements.
 
-## Original template
+The old `content.js` is not loaded by this design. Older assets remain available to preserve the repository's source material.
 
-The original macOS-window template remains preserved at commit `7380f7b` on:
+## Interaction and accessibility
 
-```text
-archive/original-macos-template-2026-10-23
-```
+The page uses native scrolling and anchor links. The robot remains in a sticky scene during the opening narrative. Scrolling articulates the arm, changes the view, reveals the workspace, moves an obstacle, and completes a grasp. Mouse movement adds a small viewpoint offset. Rendering stops when the scene is outside the viewport or the document is hidden. Device pixel ratio is capped for mobile GPUs.
 
-Commit or stash local changes before switching to that branch. Return to the current site with `git switch main`. Original source images and the CV remain in the repository.
+Reduced motion starts with a static illustration pose and disables reveal transitions. A persistent pause button freezes the current pose. Video plays only when requested. If WebGL is unavailable, an original SVG illustration appears and the rest of the page remains interactive. Publications use native keyboard-operable disclosure elements. All factual content is HTML, not canvas text.
 
 ## Verification
 
-Browser checks cover viewport widths from 320px to 1920px, both themes, complete publication metadata and figure loading, enlarged diagrams, competition galleries, keyboard focus and Escape behavior, theme persistence, system theme changes, unavailable local storage, and the no-JavaScript fallback. Automated axe checks cover WCAG A/AA and accessibility best practices on desktop, and WCAG A/AA on mobile.
+Browser checks live in `tests/check_portfolio.py`. They require Python Playwright only for development:
+
+```sh
+python3 -m venv /tmp/portfolio-qa
+/tmp/portfolio-qa/bin/pip install playwright
+/tmp/portfolio-qa/bin/playwright install chromium
+/tmp/portfolio-qa/bin/python tests/check_portfolio.py
+```
+
+Run the preview server separately first. `PORTFOLIO_URL` can point to another server. To use an installed Chrome, set `CHROME_PATH` to its executable and skip browser installation.
+
+Checks cover scroll-driven rendering, frozen motion, all publication filters, keyboard disclosure, demo playback, local images, anchor targets, PDF delivery, seven viewport sizes (320–1920 px), mobile menu and Escape, reduced motion, JavaScript disabled, and WebGL unavailable. Screenshots in `preview/` show the finished experience.
+
+## Résumé PDF
+
+`cv_4.pdf` is printed from `resume.html` using Chromium's print-to-PDF with CSS page size and background graphics enabled. The unmodified original LaTeX files are kept in `assets/resume/` for reproducing the owner's original document layout with a LaTeX installation.

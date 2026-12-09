@@ -1,0 +1,607 @@
+\documentclass{resume} % Uses the custom resume.cls style
+
+% ================================================================
+% PAGE LAYOUT
+% ================================================================
+
+\usepackage[
+    left=0.45in,
+    top=0.55in,
+    right=0.45in,
+    bottom=0.40in
+]{geometry}
+
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{ifthen}
+\usepackage{enumitem}
+\usepackage{fontawesome5}
+
+% ================================================================
+% COLORS
+% ================================================================
+
+\usepackage[dvipsnames]{xcolor}
+
+\definecolor{CarnegieMellonRed}{RGB}{26,34,206}
+\colorlet{AccentLink}{CarnegieMellonRed}
+
+% ================================================================
+% HYPERLINKS
+% ================================================================
+
+\usepackage[
+    colorlinks=true,
+    linkcolor=AccentLink,
+    urlcolor=AccentLink,
+    citecolor=AccentLink
+]{hyperref}
+
+% ================================================================
+% BIBLIOGRAPHY
+% ================================================================
+
+\usepackage[
+    backend=biber,
+    style=ieee,
+    sorting=none,
+    defernumbers=true
+]{biblatex}
+
+\addbibresource{references.bib}
+
+% ================================================================
+% GENERAL HELPERS
+% ================================================================
+
+\newcommand{\projlink}[1]{%
+  \href{#1}{%
+    \textcolor{AccentLink}{%
+      \raisebox{0.6ex}{\scalebox{1.3}{$\dagger$}}%
+    }%
+  }%
+}
+
+\newcommand{\tab}[1]{%
+  \hspace{.2667\textwidth}\rlap{#1}%
+}
+
+\newcommand{\itab}[1]{%
+  \hspace{0em}\rlap{#1}%
+}
+
+% Thin divider between projects
+\newcommand{\expdivider}{%
+  \par\vspace{0pt}%
+  \begingroup
+  \color{black!35}%
+  \noindent\rule{\linewidth}{0.45pt}%
+  \endgroup
+  \par\vspace{4pt}%
+}
+
+% ================================================================
+% SECTION FORMATTING
+% ================================================================
+
+\renewenvironment{rSection}[1]{%
+  \sectionskip
+  \textcolor{CarnegieMellonRed}{\MakeUppercase{#1}}
+  \sectionlineskip
+  \hrule
+  \begin{list}{}{%
+    \setlength{\leftmargin}{1.5em}
+    \setlength{\rightmargin}{0em}
+    \setlength{\topsep}{4pt}
+    \setlength{\partopsep}{0pt}
+    \setlength{\parsep}{0pt}
+  }
+  \item[]
+}{%
+  \end{list}
+}
+
+% ================================================================
+% SAFE, COMPACT PROJECT SUBSECTION
+% ================================================================
+
+% Replaces the spacing from resume.cls so wrapped bullet points
+% do not overlap while retaining the original resume appearance.
+\renewenvironment{rSubsection}[4]{%
+  \par\noindent
+  \setlength{\parskip}{0pt}%
+  \begin{tabularx}{\linewidth}{@{}Xr@{}}
+    \textbf{#1} & \textit{#2}
+    \ifthenelse{\equal{#3}{}}{}{% 
+      \\[0.5pt]
+      \textit{#3} & #4
+    }
+  \end{tabularx}
+  \par\vspace{2pt}%
+  \begin{list}{\textbullet}{%
+    \setlength{\leftmargin}{1.15em}
+    \setlength{\rightmargin}{0em}
+    \setlength{\labelwidth}{0.50em}
+    \setlength{\labelsep}{0.35em}
+    \setlength{\itemindent}{0em}
+    \setlength{\itemsep}{1pt}
+    \setlength{\parsep}{0pt}
+    \setlength{\topsep}{1pt}
+    \setlength{\partopsep}{0pt}
+  }
+}{%
+  \end{list}%
+  \par
+}
+
+% ================================================================
+% EXTRACURRICULAR SUBSECTION
+% ================================================================
+
+\newcommand{\rPlainSubsection}[4]{%
+  \par\noindent
+  \begingroup
+  \renewcommand{\arraystretch}{0.88}%
+  \begin{tabularx}{\linewidth}{@{}Xr@{}}
+    \textbf{#1}
+    &
+    \textit{#2}
+    \\[-0.1em]
+    {\small\textit{#3}}
+    &
+    {\small #4}
+  \end{tabularx}
+  \endgroup
+  \par\vspace{0pt}%
+}
+
+% ================================================================
+% HEADER
+% ================================================================
+
+\name{Narendhiran V}
+
+\address{%
+  Homepage:
+  \href{https://narendhiranv04.github.io/}
+  {\texttt{https://narendhiranv04.github.io/}}
+}
+
+\address{%
+  \href{https://github.com/Narendhiranv04}{GitHub} \\
+  \href{https://scholar.google.com/citations?user=ge9liYgAAAAJ&hl=en}
+  {Google Scholar} \\
+  \href{https://www.linkedin.com/in/narendhiranv/}{LinkedIn}
+}
+
+\address{%
+  Phone: (+91) 94447-49184 \\
+  Email: \texttt{narendhiranv.nitt@gmail.com}
+}
+
+% ================================================================
+% PUBLICATION FORMATTING
+% ================================================================
+
+\newcounter{pubnum}
+
+\newcommand{\pubmeta}[3]{%
+  \par\vspace{0pt}%
+  \begingroup
+  \renewcommand{\arraystretch}{0.92}%
+  \begin{tabularx}{\linewidth}{%
+    @{}
+    X
+    >{\raggedleft\arraybackslash}p{0.39\linewidth}
+    @{}
+  }
+    {\scriptsize\itshape #1}
+    &
+    {\scriptsize\itshape\textcolor{black!70}{#2}}
+    \ifthenelse{\equal{#3}{}}{}{%
+      \\[-0.20em]
+      &
+      {\scriptsize\textcolor{black!60}{#3}}
+    }
+  \end{tabularx}%
+  \endgroup
+}
+
+% m-columns and the centered minipage vertically align each number
+% against the complete publication block.
+\newcommand{\pubentry}[5]{%
+  \refstepcounter{pubnum}%
+  \par\noindent
+  \begin{tabular}{%
+    @{}
+    >{\centering\arraybackslash}m{0.035\linewidth}
+    @{\hspace{0.80em}}
+    >{\raggedright\arraybackslash}m{0.925\linewidth}
+    @{}
+  }
+    [\thepubnum]
+    &
+    \begin{minipage}[c]{\linewidth}
+      \hypertarget{cite.0@#1}{}%
+      #2\par
+      \pubmeta{#3}{#4}{#5}%
+    \end{minipage}
+  \end{tabular}%
+  \par\vspace{3pt}%
+}
+
+% ================================================================
+% DOCUMENT
+% ================================================================
+
+\begin{document}
+
+\raggedbottom
+\setlength{\parskip}{0pt}
+\renewcommand{\sectionskip}{\vspace{6pt}}
+\renewcommand{\sectionlineskip}{\vspace{3pt}}
+
+
+% ================================================================
+% EDUCATION
+% ================================================================
+\begin{rSection}{Experience}
+
+\textbf{International Institute of Information Technology, Hyderabad }
+\hfill
+\textit{May 2026 -- Present}
+\\
+\textit{Pre-Doctoral Researcher} 
+\hfill
+ANRF Scholar
+
+\end{rSection}
+
+
+\begin{rSection}{Education}
+
+\textbf{National Institute of Technology, Tiruchirappalli}
+\hfill
+\textit{Jul 2022 --  Jul 2026}
+\\
+B.Tech. in Mechanical Engineering
+(\textit{Minor in Computer Science})
+\hfill
+GPA: 3.71/4.0
+\\
+\textit{%
+  \textbf{Related courses:}
+  Robot Learning (UdeM-IFT6163),
+  Robotic Manipulation (MIT-6.4210),
+  RL \& DL Specialization (Coursera),
+  Robot Motion Planning (NPTEL),
+  Data Structures \& Algorithms
+}
+
+\end{rSection}
+
+% ================================================================
+% PUBLICATIONS
+% ================================================================
+
+
+
+\begin{rSection}{Publications}
+{\footnotesize
+\textsuperscript{*} First author;
+multiple marked authors indicate equal contribution.
+}
+\setcounter{pubnum}{0}
+\nocite{paper7,paper6,paper4,paper5,paper3,paper1}
+
+\textbf{Under Review}
+
+\vspace{1pt}
+
+\pubentry{paper7}
+{%
+  \textbf{Narendhiran Vijayakumar\textsuperscript{*}},
+  Ayush Yadu,
+  Nav Singhal,
+  Abhinav Shukla,
+  Girish Varma,
+  and Antony Thomas,
+  ``Resolving Infeasibility in Manipulation Planning
+    through Object \mbox{Rearrangement}''
+}
+{RSS, 2027}
+{IIIT Hyderabad}
+{}
+
+\pubentry{paper6}
+{%
+  \textbf{Narendhiran Vijayakumar\textsuperscript{*}},
+  Nav Singhal,
+  Girish Varma,
+  and Antony Thomas,
+  ``\href{https://arxiv.org/abs/2609.23113}{%
+    Search, Ground, Plan: Functional Sufficiency for Task
+    and Motion Planning under Incomplete Scene Knowledge%
+  }''
+}
+{ICRA, 2027}
+{IIIT Hyderabad}
+{}
+
+\pubentry{paper4}
+{%
+  \textbf{Narendhiran Vijayakumar\textsuperscript{*}},
+  Puru Ojha\textsuperscript{*},
+  Nav Singhal\textsuperscript{*},
+  Girish Varma,
+  and Antony Thomas,
+  ``\href{https://arxiv.org/abs/2608.28075}{%
+    Deciding If, When, and Where to Replan
+    for Robust Manipulation%
+  }''
+}
+{AAMAS, 2027}
+{IIIT Hyderabad}
+{}
+
+\pubentry{paper5}
+{%
+  Jishnu Jaykumar P\textsuperscript{*},
+  Itay Kadosh\textsuperscript{*},
+  \textbf{Narendhiran Vijayakumar\textsuperscript{*}},
+  Srinanditha Kamath,
+  Sai Haneesh Allu,
+  Govind Tyagi Rangappa,
+  Animesh Maheshwari,
+  Jikai Wang,
+  and Yu Xiang,
+  ``\href{https://arxiv.org/pdf/2611.38184v1}{%
+    Same Scene, Different Story: Evaluating Robot
+    Perception Across Scene Phases in the Wild%
+  }''
+}
+{ICRA, 2027}
+{University of Texas at Dallas}
+{}
+
+\vspace{2pt}
+
+\textbf{Accepted}
+
+\vspace{1pt}
+
+\pubentry{paper3}
+{%
+  I. Ravikumar\textsuperscript{*},
+  R. Sundhar\textsuperscript{*},
+  and \textbf{Narendhiran Vijayakumar\textsuperscript{*}},
+  ``\href{https://arxiv.org/abs/2510.21648}{%
+    Design and Structural Validation of a Micro-UAV
+    with On-Board Dynamic Route Planning%
+  }''
+}
+{Springer LNME, 2025}
+{NIT Tiruchirappalli}
+{}
+
+\vspace{2pt}
+
+\textbf{Preprints}
+
+\vspace{1pt}
+
+\pubentry{paper1}
+{%
+  \textbf{Narendhiran Vijayakumar\textsuperscript{*}},
+  ``\href{https://arxiv.org/abs/2510.21536}{%
+    \textit{AURASeg}: Attention-Guided Upsampling
+    with Residual-Assisted Boundary Refinement
+    for Drivable-Area Segmentation%
+  }''
+}
+{arXiv, 2025}
+{IIT Bombay \& NIT Tiruchirappalli}
+{}
+
+\vspace{0.15em}
+
+
+
+\end{rSection}
+
+% ================================================================
+% PROJECTS
+% ================================================================
+\begin{rSection}{Projects}
+\setlength{\parskip}{0pt}
+\normalsize
+
+\begin{rSubsection}
+{Moto-Memory-VLA\projlink{https://github.com/Narendhiranv04/Moto}}
+{\textit{May 2025 -- Sep 2025}}
+{NTU Singapore}
+{Research Internship}
+
+\item Developed a latent-action retrieval framework for embodied
+control that builds on \textbf{Moto-VLA} with
+\textbf{InfoNCE contrastive learning} and spatiotemporal
+augmentations for latent-action vectors.
+
+\item Built a \textbf{FAISS} subtrajectory memory with
+\textbf{dynamic time-warping alignment} and cosine-similarity
+scoring to retrieve relevant latent-action trajectories for
+in-context learning.
+
+\end{rSubsection}
+\newpage
+\begin{rSubsection}
+{GRU-Fuzzy Exoskeleton\projlink{https://github.com/Narendhiranv04/gru_fis_framework}}
+{Jan 2025 -- May 2025}
+{Monash University, Malaysia}
+{Research Internship}
+
+\item Developed a two-stage \textbf{fuzzy inference system (FIS)} to detect
+sit-to-walk intent from centre-of-mass velocity and lower-limb joint kinematics.
+
+\item Implemented an \textbf{encoder--decoder GRU} to forecast hip and knee
+joint torques for real-time robotic exoskeleton assistance.
+
+\end{rSubsection}
+\expdivider
+
+\begin{rSubsection}
+{Autonomous UAS \hyperlink{cite.0@paper3}{[5]}}
+{\textit{Apr 2024 -- Nov 2024}}
+{SAE AeroTHON-24}
+{Competition Project}
+
+\item Led the development of an autonomous quadcopter, ranking in
+the \textbf{top 15} out of 100 teams in India.
+
+\item Integrated \textbf{Micro XRCE-DDS} for ROS 2 communication
+and deployed \textbf{SSDMobileNet-v2} model converted to \textbf{NCNN} format, achieving 20 ms/frame inference for oriented object detection.
+
+\item Developed a dynamic replanning algorithm alternating between
+\textbf{SWEEP} and \textbf{SERVICE} nearest-neighbour modes for
+responsive path updates.
+
+\end{rSubsection}
+\expdivider
+
+\begin{rSubsection}
+{%
+  PixelBot%
+  \projlink{%
+    https://github.com/Narendhiranv04/Multimodal-Conversational-Image-Recognition-Chatbot%
+  }%
+}
+{\textit{Aug 2024 -- Sep 2024}}
+{Smart India Hackathon-24}
+{Competition Project}
+
+\item Developed a multimodal conversational image-recognition
+chatbot for \textbf{segmentation}, \textbf{inpainting}, and
+\textbf{generation} using \textbf{LLaVA}, \textbf{SAM2}, and
+\textbf{GLIGEN} to process complex image-based queries.
+
+\item Built an architecture integrating \textbf{LSTM} for
+contextual memory and \textbf{YAKE} for keyword extraction.
+
+\item Achieved \textbf{2nd place} in first stage, validating
+the chatbot's performance for multimodal interactions.
+
+\end{rSubsection}
+\expdivider
+
+\begin{rSubsection}
+{%
+  Line-Following Parrot MAMBO%
+  \projlink{%
+    https://drive.google.com/drive/u/1/folders/1aYSyzn0AptxgAfXk2vBQw_lc9TUsJ8UO%
+  }%
+}
+{\textit{Jun 2024 -- Aug 2024}}
+{MathWorks Minidrone Competition}
+{Competition Project}
+
+\item Developed an image-processing pipeline to detect paths using
+\textbf{channel filtering}, \textbf{binarization}, and
+\textbf{morphological erosion} for noise removal and feature
+extraction.
+
+\item Implemented a Stateflow-based path planner and
+\textbf{cascaded PID controllers} in \textbf{Simulink}, enabling
+\textbf{virtual point tracking (VTP)} for autonomous navigation on
+a Parrot Mambo drone.
+
+\end{rSubsection}
+
+\end{rSection}
+
+% ================================================================
+% SKILLS / HOBBIES
+% ================================================================
+\begin{rSection}{Skills/Hobbies}
+
+\vspace{-0.05em}
+
+\begingroup
+\renewcommand{\arraystretch}{1.03}
+
+\begin{tabularx}{\linewidth}{%
+  @{}
+  >{\bfseries}p{0.31\linewidth}
+  X
+  @{}
+}
+
+Programming Languages
+&
+Python, C++, MATLAB, LaTeX
+\\
+
+Libraries
+&
+PyTorch, TensorFlow, Keras, OpenCV, Scikit-learn, MediaPipe
+\\
+
+Tools
+&
+ROS 2, Git, Docker, Jupyter, LabelImg, Roboflow, Librosa, SciPy
+\\
+
+Operating Systems
+&
+Raspberry Pi, Arduino, Linux, Jetson Nano
+
+\end{tabularx}
+
+\endgroup
+
+\end{rSection}
+
+% ================================================================
+% EXTRACURRICULAR ACTIVITIES
+% ================================================================
+\begin{rSection}{Extracurricular Activities}
+
+\rPlainSubsection
+{Third Dimension Aeromodelling Club}
+{\textit{Mar 2024 -- May 2026}}
+{Developed autonomous drones, led workshops, and represented NIT Trichy.}
+{Technical Head}
+\vspace{3pt}
+\rPlainSubsection
+{Maximus -- Math \& Physics Society}
+{\textit{May 2025 -- May 2026}}
+{Designed the induction pipeline, curated ML projects, and mentored juniors.}
+{Vice President}
+\vspace{3pt}
+\rPlainSubsection
+{Synergy, Annual Mechanical Symposium}
+{\textit{Nov 2023 -- May 2025}}
+{Organized a robotics workshop, managing logistics, speakers, and audience setup.}
+{Head of Workshops}
+\vspace{3pt}
+\rPlainSubsection
+{IGNITTE, Teaching Club}
+{\textit{Mar 2023 -- Jul 2024}}
+{Led free JEE training and mentored rural students through career guidance.}
+{Physics Manager}
+\vspace{3pt}
+\rPlainSubsection
+{Pragyan, Techno-Managerial Festival}
+{\textit{Sep 2023 -- Jul 2024}}
+{Directed public relations, overseeing communication strategies and event logistics.}
+{PR Coordinator}
+\vspace{3pt}
+\rPlainSubsection
+{FIRST Robotics}
+{\textit{Jan 2024 -- Feb 2024}}
+{Engaged middle-school students with robotics kits, encouraging STEM interest.}
+{Regional Volunteer}
+
+\end{rSection}
+
+\end{document}
