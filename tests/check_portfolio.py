@@ -26,10 +26,28 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('response', lambda r: failed.append(r.url) if r.status >= 400 else None)
     page.goto(BASE, wait_until='networkidle')
+    page.wait_for_timeout(1200)  # let the front-page tiles finish their entrance
     assert page.locator('h1').inner_text().split() == ['NARENDHIRAN', 'VIJAYAKUMAR']
     assert page.evaluate('document.documentElement.classList.contains("pinned")')
     assert page.locator('.paper-list li').count() == 6
-    assert track_x(page, '#top') == 0
+    # Name is sized to fill its tile on the front page.
+    fit = page.evaluate('(() => { const t = document.querySelector(".t-name"), w = Math.max(...[...t.querySelectorAll(".line")].map(l => l.getBoundingClientRect().width)); return w / t.clientWidth; })()')
+    assert 0.8 < fit <= 1.0, fit
+    # Hovering the name changes letter weights; leaving restores them.
+    box = page.locator('.t-name').bounding_box()
+    page.mouse.move(box['x'] + box['width'] * 0.4, box['y'] + box['height'] * 0.6)
+    page.wait_for_timeout(100)
+    assert page.evaluate('[...document.querySelectorAll(".name .ch")].some(c => c.style.getPropertyValue("--w"))')
+    page.mouse.move(5, 300)
+    page.wait_for_timeout(100)
+    assert not page.evaluate('[...document.querySelectorAll(".name .ch")].some(c => c.style.getPropertyValue("--w"))')
+    # Front-page tiles jump into the research track.
+    page.locator('.t-rpx').click()
+    page.wait_for_function('() => { const x = document.getElementById("rpx").getBoundingClientRect().left; return x >= 0 && x < 200; }', timeout=5000)
+    page.wait_for_timeout(1200)  # let the smooth scroll settle
+    page.evaluate('scrollTo({top: 0, behavior: "instant"})')
+    page.wait_for_timeout(300)
+    assert abs(track_x(page, '#top')) < 1, track_x(page, '#top')
     start = page.evaluate('document.getElementById("top").offsetTop')
     page.evaluate(f'scrollTo(0,{start + 1200})')
     page.wait_for_timeout(200)
@@ -67,11 +85,11 @@ with sync_playwright() as p:
     # Video toggle.
     page.locator('.video-toggle').focus()
     page.wait_for_timeout(300)
-    was = page.evaluate('document.querySelector("video").paused')
+    was = page.evaluate('document.getElementById("robust-video").paused')
     page.keyboard.press('Enter')
-    page.wait_for_function(f'document.querySelector("video").paused === {str(not was).lower()}')
+    page.wait_for_function(f'document.getElementById("robust-video").paused === {str(not was).lower()}')
     page.keyboard.press('Enter')
-    page.wait_for_function(f'document.querySelector("video").paused === {str(was).lower()}')
+    page.wait_for_function(f'document.getElementById("robust-video").paused === {str(was).lower()}')
     page.wait_for_timeout(200)
     assert page.locator('.video-toggle').get_attribute('aria-pressed') == str(not was).lower()
 
@@ -92,9 +110,9 @@ with sync_playwright() as p:
         assert pg.evaluate('document.documentElement.scrollWidth') <= w, (w, h)
         if w < 900:
             assert not pg.evaluate('document.documentElement.classList.contains("pinned")')
-            pg.locator('#top .pin').evaluate('el => el.scrollBy(400, 0)')
+            pg.locator('#projects .pin').evaluate('el => el.scrollBy(400, 0)')
             pg.wait_for_timeout(200)
-            assert pg.locator('#top .pin').evaluate('el => el.scrollLeft') > 0, 'tracks swipe on small screens'
+            assert pg.locator('#projects .pin').evaluate('el => el.scrollLeft') > 0, 'projects swipe on small screens'
         pg.close()
 
     # JavaScript disabled: tracks fall back to swipeable rows, all content present.

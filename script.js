@@ -149,27 +149,95 @@
     li.addEventListener("focusin", show);
   }
 
-  // Demo video: plays while visible (unless reduced motion), with a manual toggle.
-  const video = document.getElementById("robust-video");
+  // Videos play while visible (unless reduced motion). The research demo has a toggle.
+  const demo = document.getElementById("robust-video");
   const toggle = document.querySelector(".video-toggle");
   let userPaused = still.matches;
   const sync = () => {
-    toggle.textContent = video.paused ? "Play" : "Pause";
-    toggle.setAttribute("aria-pressed", String(!video.paused));
+    toggle.textContent = demo.paused ? "Play" : "Pause";
+    toggle.setAttribute("aria-pressed", String(!demo.paused));
   };
-  video.addEventListener("play", sync);
-  video.addEventListener("pause", sync);
+  demo.addEventListener("play", sync);
+  demo.addEventListener("pause", sync);
   toggle.addEventListener("click", () => {
-    if (video.paused) {
-      userPaused = false;
-      video.play().catch(() => {});
-    } else {
-      userPaused = true;
-      video.pause();
-    }
+    userPaused = !demo.paused;
+    if (demo.paused) demo.play().catch(() => {});
+    else demo.pause();
   });
-  new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting && !userPaused) video.play().catch(() => {});
-    else if (!entry.isIntersecting) video.pause();
-  }, { threshold: 0.4 }).observe(video);
+  const watcher = new IntersectionObserver((entries) => {
+    for (const { target: v, isIntersecting } of entries) {
+      const hold = v === demo ? userPaused : still.matches;
+      if (isIntersecting && !hold) v.play().catch(() => {});
+      else if (!isIntersecting) v.pause();
+    }
+  }, { threshold: 0.35 });
+  document.querySelectorAll("video.autoplay").forEach((v) => watcher.observe(v));
+
+  // Front page name: sized to fill its tile; letters thin out near the cursor.
+  const tile = document.querySelector(".t-name");
+  const name = tile.querySelector(".name");
+  const chars = [];
+  for (const line of name.querySelectorAll(".line")) {
+    const text = line.textContent;
+    line.textContent = "";
+    line.setAttribute("aria-hidden", "true");
+    for (const c of text) {
+      const span = document.createElement("span");
+      span.className = "ch";
+      span.textContent = c;
+      line.append(span);
+      chars.push(span);
+    }
+  }
+  function fitName() {
+    name.style.setProperty("--fs", "100px");
+    const widest = Math.max(...[...name.querySelectorAll(".line")].map((l) => l.scrollWidth));
+    const cs = getComputedStyle(tile);
+    const innerW = tile.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    let fs = (100 * innerW) / widest;
+    if (pinned) {
+      const tag = tile.querySelector(".tag");
+      const innerH = tile.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - tag.offsetHeight - 12;
+      fs = Math.min(fs, innerH / (2 * 0.8));
+    }
+    name.style.setProperty("--fs", `${Math.floor(fs * 0.99)}px`);
+  }
+  const fine = matchMedia("(hover: hover) and (pointer: fine)");
+  let centers = [];
+  let pointer = null;
+  let pending = false;
+  function paint() {
+    pending = false;
+    const reach = parseFloat(getComputedStyle(name).fontSize) * 0.9;
+    chars.forEach((c, i) => {
+      if (!pointer) return c.style.removeProperty("--w");
+      const [x, y] = centers[i];
+      const d = Math.hypot(pointer.x - x, (pointer.y - y) * 1.4) / reach;
+      c.style.setProperty("--w", Math.round(800 - 600 * Math.exp(-d * d)));
+    });
+  }
+  const measure = () =>
+    (centers = chars.map((c) => {
+      const r = c.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    }));
+  tile.addEventListener("pointerenter", measure);
+  addEventListener("scroll", () => (centers = []), { passive: true });
+  tile.addEventListener("pointermove", (e) => {
+    if (!fine.matches || still.matches) return;
+    if (!centers.length) measure();
+    pointer = { x: e.clientX, y: e.clientY };
+    if (!pending) (pending = true), requestAnimationFrame(paint);
+  });
+  tile.addEventListener("pointerleave", () => {
+    pointer = null;
+    paint();
+  });
+  addEventListener("resize", fitName);
+  wide.addEventListener("change", fitName);
+  document.fonts.ready.then(() => {
+    fitName();
+    layout();
+  });
+  fitName();
 })();
