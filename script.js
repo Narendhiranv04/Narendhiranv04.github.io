@@ -1,194 +1,175 @@
-// The content is static HTML; the scene and interactions progressively enhance it.
-const root = document.documentElement;
-const reduceQuery = matchMedia("(prefers-reduced-motion: reduce)");
-let paused = reduceQuery.matches;
-try {
-  const saved = localStorage.getItem("naren-motion");
-  if (saved !== null) paused = saved === "paused" || reduceQuery.matches;
-} catch {}
-let scene;
-const motionButton = document.querySelector(".motion-toggle");
-function syncMotion() {
-  root.classList.toggle("motion-paused", paused);
-  root.classList.toggle("reduced-motion", reduceQuery.matches);
-  motionButton.setAttribute("aria-pressed", String(paused));
-  motionButton.setAttribute(
-    "aria-label",
-    paused ? "Enable decorative motion" : "Pause decorative motion",
-  );
-  motionButton.title = paused
-    ? "Enable decorative motion"
-    : "Pause decorative motion";
-  motionButton.querySelector(".motion-icon").textContent = paused ? "▷" : "Ⅱ";
-  motionButton.querySelector(".motion-label").textContent = paused
-    ? "Enable motion"
-    : "Pause motion";
-  scene?.setPaused(paused);
-  if (paused)
-    document.querySelectorAll("video").forEach((video) => video.pause());
-}
-syncMotion();
-motionButton.addEventListener("click", () => {
-  paused = !paused;
-  try {
-    localStorage.setItem("naren-motion", paused ? "paused" : "enabled");
-  } catch {}
-  syncMotion();
-});
-reduceQuery.addEventListener("change", () => {
-  paused = reduceQuery.matches;
-  syncMotion();
-});
+// Scroll engine: native vertical scrolling everywhere. Inside a `.hscroll`
+// section the track is pinned and the same scroll distance moves it sideways.
+(() => {
+  const root = document.documentElement;
+  const wide = matchMedia("(min-width: 900px) and (min-height: 560px)");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const tracks = [...document.querySelectorAll(".hscroll")].map((section) => ({
+    section,
+    pin: section.querySelector(".pin"),
+    track: section.querySelector(".track"),
+    panels: [...section.querySelectorAll(".panel")],
+    distance: 0,
+  }));
+  const sections = [...document.querySelectorAll("main > section")];
+  const fill = document.querySelector(".meter-fill");
+  const navLinks = [...document.querySelectorAll('.bar nav a[href^="#"]')];
+  const timeline = document.querySelector(".timeline");
+  let pinned = false;
+  let queued = false;
+  // A pinned track only moves by transform; undo any native scroll from focus.
+  for (const t of tracks) t.pin.addEventListener("scroll", () => pinned && (t.pin.scrollLeft = 0));
 
-const revealObserver = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("visible");
-        revealObserver.unobserve(entry.target);
-      }
-    });
-  },
-  { threshold: 0.08 },
-);
-document
-  .querySelectorAll(".reveal")
-  .forEach((element) => revealObserver.observe(element));
-// Fail open if observers or scene loading ever encounter an unexpected error.
-window.addEventListener("error", () =>
-  document
-    .querySelectorAll(".reveal")
-    .forEach((el) => el.classList.add("visible")),
-);
+  const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+  const top = (el) => el.getBoundingClientRect().top + scrollY;
 
-const menuButton = document.querySelector(".menu-toggle");
-const mobileNav = document.querySelector("#mobile-nav");
-function closeMenu(returnFocus = false) {
-  mobileNav.hidden = true;
-  menuButton.setAttribute("aria-expanded", "false");
-  menuButton.setAttribute("aria-label", "Open navigation");
-  if (returnFocus) menuButton.focus();
-}
-menuButton.addEventListener("click", () => {
-  const open = menuButton.getAttribute("aria-expanded") !== "true";
-  mobileNav.hidden = !open;
-  menuButton.setAttribute("aria-expanded", String(open));
-  menuButton.setAttribute(
-    "aria-label",
-    open ? "Close navigation" : "Open navigation",
-  );
-});
-mobileNav
-  .querySelectorAll("a")
-  .forEach((link) => link.addEventListener("click", () => closeMenu()));
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !mobileNav.hidden) closeMenu(true);
-});
-document.addEventListener("click", (event) => {
-  if (!mobileNav.hidden && !event.target.closest(".site-header")) closeMenu();
-});
-matchMedia("(min-width: 761px)").addEventListener("change", (event) => {
-  if (event.matches) closeMenu();
-});
-
-const papers = [...document.querySelectorAll(".paper")];
-document.querySelectorAll("[data-filter]").forEach((button) =>
-  button.addEventListener("click", () => {
-    const filter = button.dataset.filter;
-    document.querySelectorAll("[data-filter]").forEach((item) => {
-      const active = item === button;
-      item.classList.toggle("active", active);
-      item.setAttribute("aria-pressed", String(active));
-    });
-    papers.forEach((paper) => {
-      paper.hidden = filter !== "all" && paper.dataset.status !== filter;
-    });
-    const count = papers.filter((paper) => !paper.hidden).length;
-    document.querySelector("#paper-announcement").textContent =
-      `${count} publication${count === 1 ? "" : "s"} shown.`;
-  }),
-);
-
-const video = document.querySelector("#robust-video");
-const videoButton = document.querySelector(".video-toggle");
-video.controls = false;
-function syncVideo() {
-  videoButton.setAttribute("aria-pressed", String(!video.paused));
-  videoButton.innerHTML = video.paused
-    ? '<span aria-hidden="true">▷</span> Play demo'
-    : '<span aria-hidden="true">Ⅱ</span> Pause demo';
-}
-videoButton.addEventListener("click", async () => {
-  if (!video.paused) video.pause();
-  else {
-    try {
-      await video.play();
-    } catch {
-      video.controls = true;
-      videoButton.textContent = "Use video controls";
+  function layout() {
+    pinned = wide.matches;
+    root.classList.toggle("pinned", pinned);
+    root.style.setProperty("--vh", `${innerHeight}px`);
+    for (const t of tracks) {
+      t.track.style.transform = "";
+      t.pin.scrollLeft = 0;
+      t.distance = pinned ? Math.max(0, t.track.scrollWidth - innerWidth) : 0;
+      t.section.style.height = pinned ? `${t.distance + innerHeight}px` : "";
     }
+    update();
   }
-});
-video.addEventListener("play", syncVideo);
-video.addEventListener("pause", syncVideo);
-new IntersectionObserver(
-  (entries) => {
-    if (!entries[0].isIntersecting) video.pause();
-  },
-  { threshold: 0.05 },
-).observe(video);
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) video.pause();
-});
 
-let scrollQueued = false;
-const experience = document.querySelector("#experience");
-const sceneStatus = document.querySelector("#scene-state");
-const sceneProgress = document.querySelector("#scene-progress");
-const statuses = [
-  "READY TO REACH",
-  "PERCEIVE THE SCENE",
-  "RETHINK THE PLAN",
-  "MAKE THE NEXT MOVE",
-];
-function updateScroll() {
-  scrollQueued = false;
-  const scrollable = document.documentElement.scrollHeight - innerHeight;
-  root.style.setProperty(
-    "--page-progress",
-    Math.max(0, Math.min(1, scrollY / Math.max(1, scrollable))),
-  );
-  const progress = Math.max(
-    0,
-    Math.min(
-      1,
-      (scrollY - experience.offsetTop) /
-        Math.max(1, experience.offsetHeight - innerHeight),
-    ),
-  );
-  root.style.setProperty("--scene-progress", progress);
-  sceneProgress.textContent = `${Math.round(progress * 100)}%`;
-  sceneStatus.textContent = statuses[Math.min(3, Math.round(progress * 3))];
-  scene?.setProgress(progress);
-}
-function queueScroll() {
-  if (!scrollQueued) {
-    scrollQueued = true;
-    requestAnimationFrame(updateScroll);
+  function update() {
+    queued = false;
+    const y = scrollY;
+    const mid = y + innerHeight / 2;
+    let dir = "y";
+    let current = sections[0];
+
+    for (const t of tracks) {
+      if (!pinned) continue;
+      const start = top(t.section);
+      const p = t.distance ? clamp((y - start) / t.distance) : 0;
+      const x = p * t.distance;
+      t.track.style.transform = `translate3d(${-x}px,0,0)`;
+      if (y >= start && y <= start + t.distance) dir = "x";
+      if (!still.matches) {
+        for (const panel of t.panels) {
+          const left = panel.offsetLeft - x;
+          const enter = clamp(1 - left / innerWidth);
+          panel.style.setProperty("--s", (1.08 - 0.08 * enter).toFixed(4));
+        }
+      }
+    }
+
+    for (const s of sections) if (top(s) <= mid) current = s;
+    const tone = current.classList.contains("tone-blue")
+      ? "blue"
+      : current.classList.contains("tone-ink")
+        ? "ink"
+        : "paper";
+    root.dataset.tone = tone;
+    root.dataset.dir = dir;
+
+    const max = root.scrollHeight - innerHeight;
+    if (fill) fill.style.setProperty("--progress", max > 0 ? y / max : 0);
+
+    if (timeline) {
+      const r = timeline.getBoundingClientRect();
+      const draw = still.matches ? 1 : clamp((innerHeight - r.top) / (innerHeight * 0.6));
+      timeline.style.setProperty("--draw", draw.toFixed(3));
+    }
+
+    const active = current.id === "top" && tracks[0] && scrollY > top(tracks[0].section) + innerWidth * 0.5
+      ? "research"
+      : current.id;
+    for (const a of navLinks) a.toggleAttribute("aria-current", a.hash === `#${active}`);
   }
-}
-addEventListener("scroll", queueScroll, { passive: true });
-addEventListener("resize", queueScroll, { passive: true });
-updateScroll();
-// Dynamic import keeps navigation, filtering and the resume available if WebGL fails.
-import("./robot-scene.js")
-  .then(({ createRobotScene }) => {
-    scene = createRobotScene(document.querySelector("#robot-scene"), paused);
-    updateScroll();
-  })
-  .catch((error) => {
-    console.info(
-      "The illustrated robot is shown in place of WebGL.",
-      error.message,
-    );
+
+  // Where the window must be scrolled to show `el`.
+  function targetY(el) {
+    const t = tracks.find((t) => t.section.contains(el) && t.section !== el);
+    if (!pinned || !t) return top(el) - (el.matches("section") ? 0 : 80);
+    const panel = el.closest(".panel") || el;
+    const x = clamp(panel.offsetLeft - parseFloat(getComputedStyle(t.track).paddingLeft), 0, t.distance);
+    return top(t.section) + x;
+  }
+
+  function go(el, smooth = true) {
+    scrollTo({ top: targetY(el), behavior: smooth && !still.matches ? "smooth" : "auto" });
+  }
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || a.hash.length < 2) return;
+    const el = document.getElementById(a.hash.slice(1));
+    if (!el) return;
+    e.preventDefault();
+    go(el);
+    history.replaceState(null, "", a.hash);
   });
+
+  // Keyboard focus inside a pinned track: bring that panel into view.
+  document.addEventListener("focusin", (e) => {
+    const t = tracks.find((t) => t.section.contains(e.target));
+    if (!pinned || !t) return;
+    t.pin.scrollLeft = 0;
+    const want = targetY(e.target);
+    if (Math.abs(scrollY - want) > innerWidth * 0.4 || !inView(e.target)) go(e.target, false);
+  });
+  const inView = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+  };
+
+  addEventListener("scroll", () => {
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(update);
+    }
+  }, { passive: true });
+  addEventListener("resize", layout);
+  wide.addEventListener("change", layout);
+  addEventListener("load", () => {
+    layout();
+    if (location.hash.length > 1) {
+      const el = document.getElementById(location.hash.slice(1));
+      if (el) go(el, false);
+    }
+  });
+  layout();
+
+  // Publication preview follows the hovered or focused row.
+  const preview = document.querySelector(".preview");
+  const previewImg = preview?.querySelector("img");
+  for (const li of document.querySelectorAll(".paper-list li")) {
+    const show = () => {
+      const src = li.dataset.thumb;
+      preview.classList.toggle("empty", !src);
+      if (src) previewImg.src = src;
+    };
+    li.addEventListener("mouseenter", show);
+    li.addEventListener("focusin", show);
+  }
+
+  // Demo video: plays while visible (unless reduced motion), with a manual toggle.
+  const video = document.getElementById("robust-video");
+  const toggle = document.querySelector(".video-toggle");
+  let userPaused = still.matches;
+  const sync = () => {
+    toggle.textContent = video.paused ? "Play" : "Pause";
+    toggle.setAttribute("aria-pressed", String(!video.paused));
+  };
+  video.addEventListener("play", sync);
+  video.addEventListener("pause", sync);
+  toggle.addEventListener("click", () => {
+    if (video.paused) {
+      userPaused = false;
+      video.play().catch(() => {});
+    } else {
+      userPaused = true;
+      video.pause();
+    }
+  });
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting && !userPaused) video.play().catch(() => {});
+    else if (!entry.isIntersecting) video.pause();
+  }, { threshold: 0.4 }).observe(video);
+})();

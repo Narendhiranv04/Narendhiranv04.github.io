@@ -3,802 +3,290 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Narendhiran Vijayakumar — Intelligence in Motion</title>
+    <title>Narendhiran Vijayakumar</title>
     <meta
       name="description"
-      content="Narendhiran Vijayakumar, pre-doctoral researcher at IIIT Hyderabad. Robotic manipulation, task and motion planning, and embodied intelligence."
+      content="Narendhiran Vijayakumar, pre-doctoral researcher at IIIT Hyderabad working on robot manipulation, task and motion planning, and robot learning."
     />
-    <meta name="theme-color" content="#101212" />
-    <meta property="og:type" content="website" />
-    <meta
-      property="og:title"
-      content="Narendhiran Vijayakumar — Intelligence in Motion"
-    />
+    <meta property="og:title" content="Narendhiran Vijayakumar" />
     <meta
       property="og:description"
-      content="Exploring what robots do when the plan stops working."
+      content="Pre-doctoral researcher, IIIT Hyderabad. Robot manipulation."
     />
     <meta
       property="og:image"
       content="https://narendhiranv04.github.io/assets/kinetic/social-preview.jpg"
     />
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#eeeae1" />
     <link rel="icon" href="./assets/kinetic/favicon.svg" type="image/svg+xml" />
     <link
       rel="preload"
-      href="./assets/fonts/space-grotesk-variable.ttf"
+      href="./assets/fonts/archivo-variable.woff2"
       as="font"
-      type="font/ttf"
+      type="font/woff2"
       crossorigin
     />
     <link rel="stylesheet" href="./styles.css" />
     <script>
       document.documentElement.classList.add("js");
     </script>
+    <script src="./script.js" defer></script>
   </head>
   <body>
-    <a href="#main" class="skip-link">Skip to content</a>
-    <header class="site-header">
-      <a class="wordmark" href="#intro" aria-label="Narendhiran, back to start"
-        ><svg viewBox="0 0 36 36" aria-hidden="true">
-          <path d="M5 29V7l26 22V7M5 18h26" /></svg
-        ><span>NAREN<span class="wordmark-slash"> / </span>V.</span></a
-      >
-      <nav class="desktop-nav" aria-label="Main navigation">
-        <a href="#research">Research</a><a href="#about">About</a
-        ><a href="#contact">Contact</a>
-      </nav>
-      <div class="header-actions">
-        <a class="resume-link" href="./cv_4.pdf" target="_blank" rel="noopener"
-          >Résumé <span aria-hidden="true">+</span></a
-        ><button
-          class="menu-toggle"
-          aria-expanded="false"
-          aria-controls="mobile-nav"
-          aria-label="Open navigation"
-        >
-          <span></span><span></span>
-        </button>
-      </div>
-      <nav
-        id="mobile-nav"
-        class="mobile-nav"
-        aria-label="Mobile navigation"
-        hidden
-      >
-        <a href="#research">Research</a><a href="#publications">Publications</a
-        ><a href="#about">About</a><a href="#contact">Contact</a>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="bar">
+      <a class="bar-name" href="#top">Naren V.</a>
+      <nav aria-label="Sections">
+        <a href="#research">Research</a>
+        <a href="#papers">Papers</a>
+        <a href="#projects">Projects</a>
+        <a href="#about">About</a>
+        <a href="./cv_4.pdf" target="_blank" rel="noopener">CV ↗</a>
       </nav>
     </header>
-    <noscript
-      ><nav class="noscript-nav" aria-label="Section navigation">
-        <a href="#research">Research</a><a href="#publications">Publications</a
-        ><a href="#about">About</a><a href="#contact">Contact</a>
-      </nav></noscript
-    >
+
+    <div class="meter" aria-hidden="true">
+      <span class="meter-arrow">→</span>
+      <span class="meter-track"><span class="meter-fill"></span></span>
+    </div>
+
     <main id="main">
-      <div class="experience" id="experience">
-        <div class="stage" aria-hidden="true">
-          <div class="stage-grid"></div>
-          <div class="stage-glow"></div>
-          <div id="robot-scene">
-            <img
-              class="robot-fallback"
-              src="./assets/kinetic/robot-fallback.svg"
-              alt=""
-              width="900"
-              height="900"
-            />
-          </div>
-          <span class="scene-word">EMBODIED</span>
-          <div class="scene-annotation">
-            <span class="annotation-line"></span>MANIPULATION STUDY<span
-              class="annotation-sub"
-              >A visual exploration of motion</span
-            >
-          </div>
-          <span class="scene-cross cross-one">+</span
-          ><span class="scene-cross cross-two">+</span>
-        </div>
-        <section id="intro" class="hero scene-section">
-          <div class="hero-copy">
-            <p class="eyebrow">
-              <span class="tiny-cross" aria-hidden="true">✳</span> NARENDHIRAN
-              VIJAYAKUMAR
-            </p>
-            <h1>Intelligence,<br />in <em>motion.</em></h1>
-            <p class="hero-description">
-              I build towards a world where robots<br class="desktop-break" />
-              don’t just follow a plan.<br />They know what to do when it
-              breaks.
-            </p>
-            <a class="text-link" href="#research"
-              >Explore my research
-              <span class="link-circle" aria-hidden="true">+</span></a
-            >
-          </div>
-          <div class="hero-bottom">
-            <a href="#question" class="scroll-cue"
-              ><span class="scroll-track" aria-hidden="true"><i></i></span
-              >SCROLL TO SET THINGS IN MOTION</a
-            >
-            <p>
-              PRE-DOCTORAL RESEARCHER<br /><span
-                >IIIT HYDERABAD · ANRF SCHOLAR</span
-              >
-            </p>
-          </div>
-        </section>
-        <section
-          id="question"
-          class="scene-section story-section"
-          data-scene="perceive"
-        >
-          <div class="story-copy reveal">
-            <p class="eyebrow">THE QUESTION THAT KEEPS ME CURIOUS</p>
-            <h2>What happens<br />when the plan<br /><em>breaks?</em></h2>
-            <p>
-              The world is incomplete, cluttered, and always changing.
-              Intelligence has to survive contact with it.
-            </p>
-            <span class="story-tag">PERCEPTION / UNCERTAINTY</span>
-          </div>
-        </section>
-        <section
-          id="rethink"
-          class="scene-section story-section"
-          data-scene="replan"
-        >
-          <div class="story-copy reveal">
-            <p class="eyebrow">FROM REASONING TO ACTION</p>
-            <h2>Step back.<br />Rethink.<br /><em>Reach again.</em></h2>
-            <p>
-              I study how robots recognize infeasibility, rearrange their
-              surroundings, and recover through task and motion planning.
-            </p>
-            <span class="story-tag">MANIPULATION / REPLANNING</span>
-          </div>
-        </section>
-        <section id="act" class="scene-section story-section" data-scene="act">
-          <div class="story-copy reveal">
-            <p class="eyebrow">THE SPACE I WORK IN</p>
-            <h2>Between<br />“I understand”<br />and <em>“I can.”</em></h2>
-            <p>
-              Connecting robot learning, perception, and physical action. One
-              difficult interaction at a time.
-            </p>
-            <a class="text-link" href="#research"
-              >Meet the research
-              <span class="link-circle" aria-hidden="true">+</span></a
-            >
-          </div>
-        </section>
-        <div class="scene-hud" aria-hidden="true">
-          <span id="scene-state">READY TO REACH</span>
-          <div class="hud-meter"><i></i></div>
-          <span id="scene-progress">0%</span>
-        </div>
-      </div>
-      <section id="research" class="research-section section-light">
-        <div class="section-intro reveal">
-          <p class="eyebrow">SELECTED RESEARCH · 2025—2027</p>
-          <div class="section-heading">
-            <h2>Ideas meet<br /><span class="serif">the real world.</span></h2>
-            <p>
-              From incomplete knowledge to unexpected obstacles. Building robots
-              that can keep going.
-            </p>
-          </div>
-        </div>
-        <article class="research-project reveal" id="robust-tamp">
-          <div class="project-media video-media">
-            <video
-              id="robust-video"
-              controls
-              muted
-              loop
-              playsinline
-              preload="none"
-              poster="./assets/kinetic/robust-kitchen.jpg"
-              aria-label="ROBUST-TAMP kitchen manipulation simulation"
-            >
-              <source
-                src="./assets/kinetic/robust-kitchen.mp4"
-                type="video/mp4"
-              /></video
-            ><span class="media-label">ROBUST-TAMP / KITCHEN SCENARIO</span
-            ><button
-              class="video-toggle"
-              aria-controls="robust-video"
-              aria-pressed="false"
-            >
-              <span aria-hidden="true">▷</span> Play demo
-            </button>
-          </div>
-          <div class="project-copy">
-            <div class="project-meta">
-              <span>TASK & MOTION PLANNING</span
-              ><span>AAMAS 2027 · UNDER REVIEW</span>
-            </div>
-            <h3>The world changed.<br /><em>The robot adapted.</em></h3>
-            <p>
-              Deciding if, when, and where to replan for robust manipulation.
-              Correct what matters, keep independent actions moving, and place
-              the recovery where it belongs.
-            </p>
-            <div class="project-links">
-              <a
-                href="https://narendhiranv04.github.io/ROBUST-TAMP/"
-                target="_blank"
-                rel="noopener"
-                >Explore ROBUST-TAMP</a
-              ><a
-                href="https://arxiv.org/abs/2608.28075"
-                target="_blank"
-                rel="noopener"
-                >Read paper</a
-              >
-            </div>
-          </div>
-        </article>
-        <article class="research-project reverse reveal" id="grab-tamp">
-          <div class="project-media diagram-media">
-            <div class="diagram-title">
-              <span>SEARCH</span><i></i><span>GROUND</span><i></i
-              ><span>PLAN</span>
-            </div>
-            <img
-              src="./assets/publications/grab-tamp.webp"
-              alt="GRAB-TAMP architecture: search for task-relevant objects, verify their functional roles, then ground the task before motion planning."
-              loading="lazy"
-              width="1400"
-              height="700"
-            /><span class="media-label"
-              >GRAB-TAMP / FUNCTIONAL SUFFICIENCY</span
-            >
-          </div>
-          <div class="project-copy">
-            <div class="project-meta">
-              <span>PLANNING UNDER UNCERTAINTY</span
-              ><span>ICRA 2027 · UNDER REVIEW</span>
-            </div>
-            <h3>You don’t need<br /><em>to know everything.</em></h3>
-            <p>
-              Search, Ground, Plan. A robot needs enough of the right knowledge
-              to act. GRAB-TAMP finds functionally sufficient objects and
-              grounds a plan in an incompletely known scene.
-            </p>
-            <div class="project-links">
-              <a
-                href="https://narendhiranv04.github.io/GRAB-TAMP/"
-                target="_blank"
-                rel="noopener"
-                >Explore GRAB-TAMP</a
-              ><a
-                href="https://arxiv.org/abs/2609.23113"
-                target="_blank"
-                rel="noopener"
-                >Read paper</a
-              >
-            </div>
-          </div>
-        </article>
-        <article class="research-project reveal" id="rpx">
-          <a
-            class="project-media rpx-media"
-            href="https://irvlutd.github.io/RPX/"
-            target="_blank"
-            rel="noopener"
-            aria-label="Explore the RPX robot perception benchmark"
-            ><img
-              src="./assets/kinetic/rpx-poster.webp"
-              alt="Real-world objects and changing scenes captured for the RPX robot perception benchmark."
-              loading="lazy"
-              width="1600"
-              height="900"
-            /><span class="media-label"
-              >RPX / ROBOT PERCEPTION IN THE WILD</span
-            ></a
-          >
-          <div class="project-copy">
-            <div class="project-meta">
-              <span>EMBODIED PERCEPTION</span
-              ><span>ICRA 2027 · UNDER REVIEW</span>
-            </div>
-            <h3>Same scene.<br /><em>Different story.</em></h3>
-            <p>
-              A robot changes the very scene it needs to understand. RPX
-              evaluates perception before, during, and after manipulation to
-              reveal how those changes affect the models we rely on.
-            </p>
-            <div class="project-links">
-              <a
-                href="https://irvlutd.github.io/RPX/"
-                target="_blank"
-                rel="noopener"
-                >Explore RPX</a
-              ><a
-                href="https://arxiv.org/abs/2611.38184"
-                target="_blank"
-                rel="noopener"
-                >Read paper</a
-              >
-            </div>
-          </div>
-        </article>
-        <div class="ongoing-research reveal">
-          <span class="eyebrow">CURRENT INVESTIGATION</span>
-          <h3>If there is no path,<br /><em>change the scene.</em></h3>
-          <div>
-            <p>
-              Resolving infeasibility in manipulation planning through object
-              rearrangement.
-            </p>
-            <span class="small-meta"
-              >RSS 2027 · UNDER REVIEW · IIIT HYDERABAD</span
-            >
+      <!-- Track 1: intro + research, scrolls sideways -->
+      <section class="hscroll tone-paper" id="top" aria-label="Introduction and research">
+        <div class="pin">
+          <div class="track">
+            <article class="panel intro">
+              <div class="intro-text">
+                <p class="label">Pre-doctoral researcher · IIIT Hyderabad · ANRF Scholar</p>
+                <h1>Narendhiran<br />Vijayakumar</h1>
+                <p class="lede">
+                  I work on robot manipulation: task and motion planning,
+                  recovery from failure, and robot learning.
+                </p>
+                <ul class="links">
+                  <li><a href="mailto:narendhiranv.nitt@gmail.com">Email</a></li>
+                  <li><a href="https://scholar.google.com/citations?user=ge9liYgAAAAJ&hl=en" target="_blank" rel="noopener">Scholar</a></li>
+                  <li><a href="https://github.com/Narendhiranv04" target="_blank" rel="noopener">GitHub</a></li>
+                  <li><a href="https://www.linkedin.com/in/narendhiranv/" target="_blank" rel="noopener">LinkedIn</a></li>
+                  <li><a href="./cv_4.pdf" target="_blank" rel="noopener">CV</a></li>
+                </ul>
+              </div>
+              <figure class="intro-photo">
+                <img src="./assets/images/portrait.webp" alt="Narendhiran Vijayakumar" width="900" height="900" />
+              </figure>
+              <p class="hint" aria-hidden="true"><b class="hint-wide">Scroll</b><b class="hint-touch" hidden>Swipe</b> <span>→</span></p>
+            </article>
+
+            <article class="panel work" id="research">
+              <a class="work-media" href="https://narendhiranv04.github.io/ROBUST-TAMP/" target="_blank" rel="noopener" aria-label="ROBUST-TAMP project page">
+                <video id="robust-video" muted loop playsinline preload="metadata" poster="./assets/kinetic/robust-kitchen.jpg" aria-label="ROBUST-TAMP kitchen simulation">
+                  <source src="./assets/kinetic/robust-kitchen.mp4" type="video/mp4" />
+                </video>
+              </a>
+              <div class="work-text">
+                <p class="num">01</p>
+                <h2>ROBUST-TAMP</h2>
+                <p class="venue">AAMAS 2027 · under review</p>
+                <p>Deciding if, when, and where to replan when a new object shows up mid-task.</p>
+                <p class="acts">
+                  <a href="https://arxiv.org/abs/2608.28075" target="_blank" rel="noopener">Paper</a>
+                  <a href="https://narendhiranv04.github.io/ROBUST-TAMP/" target="_blank" rel="noopener">Project</a>
+                  <a href="https://github.com/Narendhiranv04/ROBUST-TAMP" target="_blank" rel="noopener">Code</a>
+                  <button class="video-toggle" type="button" aria-controls="robust-video" aria-pressed="false">Play</button>
+                </p>
+              </div>
+            </article>
+
+            <article class="panel work">
+              <a class="work-media fit" href="https://narendhiranv04.github.io/GRAB-TAMP/" target="_blank" rel="noopener" aria-label="GRAB-TAMP project page">
+                <img src="./assets/publications/grab-tamp.webp" alt="GRAB-TAMP pipeline: search for objects, verify their functional roles, then plan." loading="lazy" />
+              </a>
+              <div class="work-text">
+                <p class="num">02</p>
+                <h2>GRAB-TAMP</h2>
+                <p class="venue">ICRA 2027 · under review</p>
+                <p>Find objects that can fill each role in a task, verify them, then plan, in a scene the robot has only partly seen.</p>
+                <p class="acts">
+                  <a href="https://arxiv.org/abs/2609.23113" target="_blank" rel="noopener">Paper</a>
+                  <a href="https://narendhiranv04.github.io/GRAB-TAMP/" target="_blank" rel="noopener">Project</a>
+                  <a href="https://github.com/Narendhiranv04/GRAB-TAMP" target="_blank" rel="noopener">Code</a>
+                </p>
+              </div>
+            </article>
+
+            <article class="panel work">
+              <a class="work-media" href="https://irvlutd.github.io/RPX/" target="_blank" rel="noopener" aria-label="RPX project page">
+                <img src="./assets/kinetic/rpx-hero.webp" alt="Scenes from the RPX benchmark captured before, during and after manipulation." loading="lazy" />
+              </a>
+              <div class="work-text">
+                <p class="num">03</p>
+                <h2>RPX</h2>
+                <p class="venue">ICRA 2027 · under review · UT Dallas</p>
+                <p>A real-world benchmark that tests robot perception before, during, and after manipulation.</p>
+                <p class="acts">
+                  <a href="https://arxiv.org/abs/2611.38184" target="_blank" rel="noopener">Paper</a>
+                  <a href="https://irvlutd.github.io/RPX/" target="_blank" rel="noopener">Project</a>
+                </p>
+              </div>
+            </article>
           </div>
         </div>
       </section>
-      <section class="build-section" id="projects">
-        <div class="section-intro reveal">
-          <p class="eyebrow">BEYOND THE PAPER</p>
-          <div class="section-heading">
-            <h2>Always<br /><span class="serif">building.</span></h2>
-            <p>
-              Learning by making things move.<br />On a workbench, in the air,
-              and alongside people.
-            </p>
-          </div>
+
+      <!-- Vertical: publications -->
+      <section class="papers tone-blue" id="papers" aria-labelledby="papers-title">
+        <div class="papers-head">
+          <h2 id="papers-title">Publications</h2>
+          <a href="https://scholar.google.com/citations?user=ge9liYgAAAAJ&hl=en" target="_blank" rel="noopener">Google Scholar ↗</a>
         </div>
-        <div class="build-grid">
-          <a
-            class="build-card build-memory reveal"
-            href="https://github.com/Narendhiranv04/Moto"
-            target="_blank"
-            rel="noopener"
-            ><div class="memory-art" aria-hidden="true">
-              <span class="memory-path"></span><i></i><i></i><i></i><i></i
-              ><i></i><i></i
-              ><span class="memory-label">RETRIEVE. ALIGN. ACT.</span>
-            </div>
-            <div class="build-card-body">
-              <p class="small-meta">
-                NTU SINGAPORE · RESEARCH INTERNSHIP · 2025
-              </p>
-              <h3>Moto-Memory-VLA</h3>
-              <p>
-                Giving latent actions a memory. Contrastive learning, FAISS
-                retrieval, and temporal alignment for embodied control.
-              </p>
-              <span class="card-link">Explore the code</span>
-            </div></a
-          >
-          <a
-            class="build-card reveal"
-            href="https://arxiv.org/abs/2510.21648"
-            target="_blank"
-            rel="noopener"
-            ><div class="build-image">
-              <img
-                src="./assets/images/uas-drone.webp"
-                alt="The autonomous quadcopter built for SAE AeroTHON."
-                loading="lazy"
-                width="900"
-                height="600"
-              /><span>TOP 15 / 100 TEAMS</span>
-            </div>
-            <div class="build-card-body">
-              <p class="small-meta">SAE AEROTHON · SYSTEMS LEAD · 2024</p>
-              <h3>Autonomy, airborne.</h3>
-              <p>
-                Onboard vision, ROS 2 communication, and dynamic replanning. A
-                quadcopter built for the unexpected.
-              </p>
-              <span class="card-link">Read the research</span>
-            </div></a
-          >
-          <a
-            class="build-card reveal"
-            href="https://github.com/Narendhiranv04/gru_fis_framework"
-            target="_blank"
-            rel="noopener"
-            ><div class="gait-art" aria-hidden="true">
-              <svg viewBox="0 0 500 250">
-                <path
-                  class="wave-base"
-                  d="M0 125H500M100 30V220M200 30V220M300 30V220M400 30V220"
-                />
-                <path
-                  class="wave-main"
-                  d="M0 125C40 125 45 35 85 35S125 215 165 215S205 35 245 35S285 215 325 215S365 35 405 35S455 150 500 125"
-                />
-                <path
-                  class="wave-secondary"
-                  d="M0 150C40 150 65 65 105 65S145 190 185 190S225 65 265 65S305 190 345 190S385 65 425 65S475 175 500 150"
-                /></svg
-              ><span>INTENT → ASSISTANCE</span>
-            </div>
-            <div class="build-card-body">
-              <p class="small-meta">
-                MONASH MALAYSIA · RESEARCH INTERNSHIP · 2025
-              </p>
-              <h3>Movement, understood.</h3>
-              <p>
-                Fuzzy inference for sit-to-walk intent. A GRU encoder–decoder
-                that forecasts joint torques for exoskeleton assistance.
-              </p>
-              <span class="card-link">Explore the code</span>
-            </div></a
-          >
-        </div>
-        <div class="more-builds reveal">
-          <a
-            href="https://github.com/Narendhiranv04/Multimodal-Conversational-Image-Recognition-Chatbot"
-            target="_blank"
-            rel="noopener"
-            ><span class="small-meta">MULTIMODAL AI / SIH 2024</span>
-            <h3>PixelBot</h3>
-            <p>See. Segment. Imagine.<br />LLaVA, SAM2 & GLIGEN.</p>
-            <span class="card-link">View project</span></a
-          ><a
-            href="https://drive.google.com/drive/u/1/folders/1aYSyzn0AptxgAfXk2vBQw_lc9TUsJ8UO"
-            target="_blank"
-            rel="noopener"
-            ><span class="small-meta">CONTROLS / MATHWORKS 2024</span>
-            <h3>Parrot Mambo</h3>
-            <p>
-              Following a line, finding a way.<br />Stateflow & cascaded PID.
-            </p>
-            <span class="card-link">View project</span></a
-          ><a
-            href="https://github.com/Narendhiranv04/AURASeg"
-            target="_blank"
-            rel="noopener"
-            ><span class="small-meta">COMPUTER VISION / 2025</span>
-            <h3>AURASeg</h3>
-            <p>A clearer road ahead.<br />Attention & boundary refinement.</p>
-            <span class="card-link">View project</span></a
-          >
+        <div class="papers-body">
+          <figure class="preview" aria-hidden="true">
+            <img src="./assets/publications/grab-tamp-thumb.webp" alt="" />
+          </figure>
+          <ol class="paper-list">
+            <li data-thumb="">
+              <span class="p-venue">RSS 2027</span>
+              <span class="p-title">Resolving Infeasibility in Manipulation Planning through Object Rearrangement</span>
+              <span class="p-status">Under review</span>
+            </li>
+            <li data-thumb="./assets/publications/grab-tamp-thumb.webp">
+              <span class="p-venue">ICRA 2027</span>
+              <a class="p-title" href="https://arxiv.org/abs/2609.23113" target="_blank" rel="noopener">Search, Ground, Plan: Functional Sufficiency for Task and Motion Planning under Incomplete Scene Knowledge</a>
+              <span class="p-status">Under review</span>
+            </li>
+            <li data-thumb="./assets/publications/robust-tamp-thumb.webp">
+              <span class="p-venue">AAMAS 2027</span>
+              <a class="p-title" href="https://arxiv.org/abs/2608.28075" target="_blank" rel="noopener">Deciding If, When, and Where to Replan for Robust Manipulation</a>
+              <span class="p-status">Under review</span>
+            </li>
+            <li data-thumb="./assets/kinetic/rpx-poster.webp">
+              <span class="p-venue">ICRA 2027</span>
+              <a class="p-title" href="https://arxiv.org/abs/2611.38184" target="_blank" rel="noopener">Same Scene, Different Story: Evaluating Robot Perception Across Scene Phases in the Wild</a>
+              <span class="p-status">Under review</span>
+            </li>
+            <li data-thumb="./assets/publications/micro-uav-thumb.webp">
+              <span class="p-venue">Springer LNME 2025</span>
+              <a class="p-title" href="https://arxiv.org/abs/2510.21648" target="_blank" rel="noopener">Design and Structural Validation of a Micro-UAV with On-Board Dynamic Route Planning</a>
+              <span class="p-status">Accepted</span>
+            </li>
+            <li data-thumb="./assets/publications/auraseg-thumb.webp">
+              <span class="p-venue">arXiv 2025</span>
+              <a class="p-title" href="https://arxiv.org/abs/2510.21536" target="_blank" rel="noopener">AURASeg: Attention-Guided Upsampling with Residual-Assisted Boundary Refinement for Drivable-Area Segmentation</a>
+              <span class="p-status">Preprint</span>
+            </li>
+          </ol>
         </div>
       </section>
-      <section id="publications" class="publication-section section-light">
-        <div class="publication-header reveal">
-          <div>
-            <p class="eyebrow">THE RESEARCH RECORD</p>
-            <h2>On <span class="serif">paper.</span></h2>
-          </div>
-          <a
-            class="text-link"
-            href="https://scholar.google.com/citations?user=ge9liYgAAAAJ&hl=en"
-            target="_blank"
-            rel="noopener"
-            >Google Scholar
-            <span class="link-circle" aria-hidden="true">+</span></a
-          >
-        </div>
-        <div
-          class="paper-filters"
-          role="group"
-          aria-label="Filter publications"
-        >
-          <button class="active" data-filter="all" aria-pressed="true">
-            All <span>6</span></button
-          ><button data-filter="review" aria-pressed="false">
-            Under review <span>4</span></button
-          ><button data-filter="accepted" aria-pressed="false">
-            Accepted <span>1</span></button
-          ><button data-filter="preprint" aria-pressed="false">
-            Preprint <span>1</span>
-          </button>
-        </div>
-        <p id="paper-announcement" class="sr-only" aria-live="polite"></p>
-        <div class="papers">
-          <details class="paper" data-status="review">
-            <summary>
-              <span class="paper-venue">RSS 2027<span>Under review</span></span>
-              <h3>
-                Resolving Infeasibility in Manipulation Planning through Object
-                Rearrangement
-              </h3>
-              <span class="paper-plus" aria-hidden="true">+</span>
-            </summary>
-            <div class="paper-detail">
-              <p>
-                <strong>Narendhiran Vijayakumar*</strong>, Ayush Yadu, Nav
-                Singhal, Abhinav Shukla, Girish Varma, and Antony Thomas.
-              </p>
-              <p>
-                IIIT Hyderabad. Manuscript under review; a public paper link is
-                not yet listed in the résumé.
-              </p>
-            </div>
-          </details>
-          <details class="paper" data-status="review">
-            <summary>
-              <span class="paper-venue"
-                >ICRA 2027<span>Under review</span></span
-              >
-              <h3>
-                Search, Ground, Plan: Functional Sufficiency for Task and Motion
-                Planning under Incomplete Scene Knowledge
-              </h3>
-              <span class="paper-plus" aria-hidden="true">+</span>
-            </summary>
-            <div class="paper-detail">
-              <p>
-                <strong>Narendhiran Vijayakumar*</strong>, Nav Singhal, Girish
-                Varma, and Antony Thomas.
-              </p>
-              <a
-                href="https://arxiv.org/abs/2609.23113"
-                target="_blank"
-                rel="noopener"
-                >Read on arXiv</a
-              ><a
-                href="https://github.com/Narendhiranv04/GRAB-TAMP"
-                target="_blank"
-                rel="noopener"
-                >Code</a
-              >
-            </div>
-          </details>
-          <details class="paper" data-status="review">
-            <summary>
-              <span class="paper-venue"
-                >AAMAS 2027<span>Under review</span></span
-              >
-              <h3>
-                Deciding If, When, and Where to Replan for Robust Manipulation
-              </h3>
-              <span class="paper-plus" aria-hidden="true">+</span>
-            </summary>
-            <div class="paper-detail">
-              <p>
-                <strong>Narendhiran Vijayakumar*</strong>, Puru Ojha*, Nav
-                Singhal*, Girish Varma, and Antony Thomas.
-              </p>
-              <a
-                href="https://arxiv.org/abs/2608.28075"
-                target="_blank"
-                rel="noopener"
-                >Read on arXiv</a
-              ><a
-                href="https://narendhiranv04.github.io/ROBUST-TAMP/"
-                target="_blank"
-                rel="noopener"
-                >Project website</a
-              >
-            </div>
-          </details>
-          <details class="paper" data-status="review">
-            <summary>
-              <span class="paper-venue"
-                >ICRA 2027<span>Under review</span></span
-              >
-              <h3>
-                Same Scene, Different Story: Evaluating Robot Perception Across
-                Scene Phases in the Wild
-              </h3>
-              <span class="paper-plus" aria-hidden="true">+</span>
-            </summary>
-            <div class="paper-detail">
-              <p>
-                Jishnu Jaykumar P*, Itay Kadosh*,
-                <strong>Narendhiran Vijayakumar*</strong>, Srinanditha Kamath,
-                Sai Haneesh Allu, Govind Tyagi Rangappa, Animesh Maheshwari,
-                Jikai Wang, and Yu Xiang.
-              </p>
-              <a
-                href="https://arxiv.org/abs/2611.38184"
-                target="_blank"
-                rel="noopener"
-                >Read on arXiv</a
-              ><a
-                href="https://irvlutd.github.io/RPX/"
-                target="_blank"
-                rel="noopener"
-                >Project website</a
-              >
-            </div>
-          </details>
-          <details class="paper" data-status="accepted">
-            <summary>
-              <span class="paper-venue"
-                >SPRINGER LNME 2025<span>Accepted</span></span
-              >
-              <h3>
-                Design and Structural Validation of a Micro-UAV with On-Board
-                Dynamic Route Planning
-              </h3>
-              <span class="paper-plus" aria-hidden="true">+</span>
-            </summary>
-            <div class="paper-detail">
-              <p>
-                I. Ravikumar*, R. Sundhar*, and
-                <strong>Narendhiran Vijayakumar*</strong>.
-              </p>
-              <p>NIT Tiruchirappalli.</p>
-              <a
-                href="https://arxiv.org/abs/2510.21648"
-                target="_blank"
-                rel="noopener"
-                >Read on arXiv</a
-              >
-            </div>
-          </details>
-          <details class="paper" data-status="preprint">
-            <summary>
-              <span class="paper-venue">ARXIV 2025<span>Preprint</span></span>
-              <h3>
-                AURASeg: Attention-Guided Upsampling with Residual-Assisted
-                Boundary Refinement for Drivable-Area Segmentation
-              </h3>
-              <span class="paper-plus" aria-hidden="true">+</span>
-            </summary>
-            <div class="paper-detail">
-              <p><strong>Narendhiran Vijayakumar*</strong>.</p>
-              <p>IIT Bombay & NIT Tiruchirappalli.</p>
-              <a
-                href="https://arxiv.org/abs/2510.21536"
-                target="_blank"
-                rel="noopener"
-                >Read on arXiv</a
-              >
-            </div>
-          </details>
-        </div>
-        <p class="publication-note">
-          * First author; multiple marked authors indicate equal contribution.
-          Statuses follow my December 2026 résumé.
-        </p>
-      </section>
-      <section id="about" class="about-section">
-        <div class="about-top">
-          <div class="portrait-wrap reveal">
-            <img
-              src="./assets/images/portrait.webp"
-              alt="Narendhiran Vijayakumar"
-              loading="lazy"
-              width="650"
-              height="800"
-            />
-            <div class="portrait-caption">
-              <span>NARENDHIRAN V.</span
-              ><span>RESEARCHER. BUILDER. CURIOUS HUMAN.</span>
+
+      <!-- Track 2: projects, scrolls sideways -->
+      <section class="hscroll tone-ink" id="projects" aria-label="Projects">
+        <div class="pin">
+          <div class="track">
+            <header class="panel projects-head">
+              <h2>Projects</h2>
+              <p class="label">Internships and competitions, 2024–2025</p>
+            </header>
+
+            <a class="panel card" href="https://github.com/Narendhiranv04/Moto" target="_blank" rel="noopener">
+              <span class="card-media art" aria-hidden="true">
+                <svg viewBox="0 0 400 300" class="art-memory">
+                  <defs>
+                    <pattern id="cell" width="40" height="40" patternUnits="userSpaceOnUse">
+                      <rect x="4" y="4" width="32" height="32" rx="3" />
+                    </pattern>
+                  </defs>
+                  <rect class="cells" x="20" y="30" width="360" height="240" fill="url(#cell)" />
+                  <g class="hit">
+                    <rect x="24" y="234" width="32" height="32" rx="3" />
+                    <rect x="144" y="154" width="32" height="32" rx="3" />
+                    <rect x="224" y="114" width="32" height="32" rx="3" />
+                    <rect x="344" y="34" width="32" height="32" rx="3" />
+                  </g>
+                  <path d="M40 250 C110 240 130 175 160 170 S220 140 240 130 S320 60 360 50" />
+                </svg>
+              </span>
+              <span class="label">NTU Singapore · 2025</span>
+              <span class="card-title">Moto-Memory-VLA</span>
+              <span class="card-line">Latent-action retrieval with a FAISS memory and contrastive learning.</span>
+              <span class="go">Code ↗</span>
+            </a>
+
+            <a class="panel card" href="https://github.com/Narendhiranv04/gru_fis_framework" target="_blank" rel="noopener">
+              <span class="card-media art" aria-hidden="true">
+                <svg viewBox="0 0 500 250" class="art-wave">
+                  <path class="grid" d="M0 125H500M100 20V230M200 20V230M300 20V230M400 20V230" />
+                  <path d="M0 125C40 125 45 35 85 35S125 215 165 215S205 35 245 35S285 215 325 215S365 35 405 35S455 150 500 125" />
+                  <path class="dim" d="M0 150C40 150 65 65 105 65S145 190 185 190S225 65 265 65S305 190 345 190S385 65 425 65S475 175 500 150" />
+                </svg>
+              </span>
+              <span class="label">Monash Malaysia · 2025</span>
+              <span class="card-title">GRU-Fuzzy Exoskeleton</span>
+              <span class="card-line">Sit-to-walk intent detection and hip and knee torque forecasting.</span>
+              <span class="go">Code ↗</span>
+            </a>
+
+            <a class="panel card" href="https://arxiv.org/abs/2510.21648" target="_blank" rel="noopener">
+              <span class="card-media"><img src="./assets/images/uas-drone.webp" alt="" loading="lazy" /></span>
+              <span class="label">SAE AeroTHON · 2024 · top 15 of 100</span>
+              <span class="card-title">Autonomous UAS</span>
+              <span class="card-line">Onboard detection and dynamic route replanning on a quadcopter.</span>
+              <span class="go">Paper ↗</span>
+            </a>
+
+            <a class="panel card" href="https://github.com/Narendhiranv04/Multimodal-Conversational-Image-Recognition-Chatbot" target="_blank" rel="noopener">
+              <span class="card-media"><img src="./assets/images/pixelbot-chat.webp" alt="" loading="lazy" /></span>
+              <span class="label">Smart India Hackathon · 2024 · 2nd, stage one</span>
+              <span class="card-title">PixelBot</span>
+              <span class="card-line">Segment, inpaint and generate images through chat. LLaVA, SAM2, GLIGEN.</span>
+              <span class="go">Code ↗</span>
+            </a>
+
+            <a class="panel card" href="https://drive.google.com/drive/u/1/folders/1aYSyzn0AptxgAfXk2vBQw_lc9TUsJ8UO" target="_blank" rel="noopener">
+              <span class="card-media"><img src="./assets/images/mambo-arena.webp" alt="" loading="lazy" /></span>
+              <span class="label">MathWorks Minidrone · 2024</span>
+              <span class="card-title">Parrot Mambo</span>
+              <span class="card-line">Vision-based line following with Stateflow and cascaded PID.</span>
+              <span class="go">Files ↗</span>
+            </a>
+
+            <div class="panel club">
+              <p class="label">Outside the lab</p>
+              <ul class="club-grid">
+                <li><img src="./assets/images/3d-club.webp" alt="A robot built at the Third Dimension club." loading="lazy" /><span>Third Dimension<br /><em>Technical Head</em></span></li>
+                <li><img src="./assets/images/maximus.webp" alt="A Maximus workshop at NIT Trichy." loading="lazy" /><span>Maximus<br /><em>Vice President</em></span></li>
+                <li><img src="./assets/images/synergy.webp" alt="The Synergy symposium team." loading="lazy" /><span>Synergy<br /><em>Head of Workshops</em></span></li>
+                <li><img src="./assets/images/ignitte.webp" alt="An IGNITTE teaching club event." loading="lazy" /><span>IGNITTE<br /><em>Physics Manager</em></span></li>
+              </ul>
             </div>
           </div>
-          <div class="about-copy reveal">
-            <p class="eyebrow">THE PERSON BEHIND THE PLANS</p>
-            <h2>
-              Hi, I’m Naren.<br /><span class="serif">Always curious.</span>
-            </h2>
-            <p>
-              I’m a pre-doctoral researcher and ANRF Scholar at IIIT Hyderabad,
-              exploring robotic manipulation at the intersection of robot
-              learning, task and motion planning, and embodied intelligence.
-            </p>
-            <p>
-              My path started in mechanical engineering at NIT Trichy, with a
-              minor in computer science. It took me through aerial robots,
-              assistive systems, and latent-action learning. Today, I’m drawn to
-              the gap between what a robot can reason about and what it can
-              actually do.
-            </p>
-            <p class="about-pullquote">
-              The most interesting part?<br />What happens when things don’t go
-              to plan.
-            </p>
-            <a
-              class="text-link"
-              href="./cv_4.pdf"
-              target="_blank"
-              rel="noopener"
-              >The full résumé
-              <span class="link-circle" aria-hidden="true">+</span></a
-            >
-          </div>
-        </div>
-        <div class="experience-list reveal">
-          <div class="experience-heading">
-            <p class="eyebrow">THE PATH SO FAR</p>
-            <p>Different places.<br />The same curiosity.</p>
-          </div>
-          <div class="timeline">
-            <div>
-              <span class="small-meta">MAY 2026 — PRESENT</span>
-              <h3>IIIT Hyderabad</h3>
-              <p>Pre-Doctoral Researcher · ANRF Scholar</p>
-            </div>
-            <div>
-              <span class="small-meta">MAY — SEP 2025</span>
-              <h3>NTU Singapore</h3>
-              <p>Research internship · Moto-Memory-VLA</p>
-            </div>
-            <div>
-              <span class="small-meta">JAN — MAY 2025</span>
-              <h3>Monash University, Malaysia</h3>
-              <p>Research internship · GRU-Fuzzy Exoskeleton</p>
-            </div>
-            <div>
-              <span class="small-meta">JUL 2022 — JUL 2026</span>
-              <h3>NIT Tiruchirappalli</h3>
-              <p>B.Tech. Mechanical Engineering · CS minor · GPA 3.71/4.0</p>
-            </div>
-          </div>
-        </div>
-        <div class="toolkit reveal">
-          <span class="eyebrow">ON MY WORKBENCH</span>
-          <p>
-            Python <i>/</i> C++ <i>/</i> ROS 2 <i>/</i> PyTorch <i>/</i> MATLAB
-            <i>/</i> OpenCV <i>/</i> Docker <i>/</i> Linux
-          </p>
-        </div>
-        <div class="community reveal">
-          <p class="eyebrow">GOOD WORK IS SHARED</p>
-          <h3>
-            Building robots.<br /><span class="serif">And communities.</span>
-          </h3>
-          <p>
-            Technical Head at Third Dimension. Vice President at Maximus.
-            Teaching physics with IGNITTE, organizing robotics workshops at
-            Synergy, and introducing students to STEM with FIRST Robotics.
-            Making room for the next curious person.
-          </p>
         </div>
       </section>
-      <footer id="contact" class="contact-section">
-        <div class="contact-orbit" aria-hidden="true">
-          <i></i><i></i><i></i>
+
+      <!-- Vertical: path + contact -->
+      <section class="about tone-paper" id="about" aria-labelledby="about-title">
+        <h2 id="about-title">Path</h2>
+        <ol class="timeline">
+          <li><time>2022–26</time><strong>NIT Tiruchirappalli</strong><span>B.Tech. Mechanical, CS minor</span></li>
+          <li><time>2025</time><strong>Monash Malaysia</strong><span>Research intern</span></li>
+          <li><time>2025</time><strong>NTU Singapore</strong><span>Research intern</span></li>
+          <li><time>2026–</time><strong>IIIT Hyderabad</strong><span>Pre-doctoral researcher</span></li>
+        </ol>
+        <p class="tools">Python · C++ · PyTorch · ROS 2 · MATLAB · OpenCV · Docker</p>
+
+        <div class="contact" id="contact">
+          <p class="label">Open to PhD positions in robot learning</p>
+          <a class="mail" href="mailto:narendhiranv.nitt@gmail.com">narendhiranv.nitt<wbr />@gmail.com</a>
+          <ul class="links">
+            <li><a href="https://scholar.google.com/citations?user=ge9liYgAAAAJ&hl=en" target="_blank" rel="noopener">Scholar</a></li>
+            <li><a href="https://github.com/Narendhiranv04" target="_blank" rel="noopener">GitHub</a></li>
+            <li><a href="https://www.linkedin.com/in/narendhiranv/" target="_blank" rel="noopener">LinkedIn</a></li>
+            <li><a href="https://x.com/narendhiranv04" target="_blank" rel="noopener">X</a></li>
+            <li><a href="./cv_4.pdf" target="_blank" rel="noopener">CV</a></li>
+          </ul>
         </div>
-        <div class="contact-main reveal">
-          <p class="eyebrow">THE NEXT MOVE</p>
-          <h2>Let’s make<br /><span class="serif">something move.</span></h2>
-          <p>
-            A research question, a collaboration,<br />or a robot that refuses
-            to cooperate.
-          </p>
-          <a class="contact-email" href="mailto:narendhiranv.nitt@gmail.com"
-            >narendhiranv.nitt@gmail.com</a
-          >
-        </div>
-        <div class="footer-bottom">
-          <a class="wordmark" href="#intro">NAREN / V.</a>
-          <div class="footer-socials">
-            <a
-              href="https://github.com/Narendhiranv04"
-              target="_blank"
-              rel="noopener"
-              >GitHub</a
-            ><a
-              href="https://scholar.google.com/citations?user=ge9liYgAAAAJ&hl=en"
-              target="_blank"
-              rel="noopener"
-              >Scholar</a
-            ><a
-              href="https://www.linkedin.com/in/narendhiranv/"
-              target="_blank"
-              rel="noopener"
-              >LinkedIn</a
-            >
-          </div>
-          <a href="#intro" class="back-top">Back to the start</a>
-        </div>
-        <div class="footer-credit">
-          <span>© 2026 NARENDHIRAN VIJAYAKUMAR</span
-          ><span>THOUGHTFULLY BUILT. ALWAYS IN MOTION.</span>
-        </div>
-      </footer>
+        <footer class="foot">© 2026 Narendhiran Vijayakumar</footer>
+      </section>
     </main>
-    <button
-      class="motion-toggle"
-      aria-pressed="false"
-      title="Pause decorative animation"
-    >
-      <span class="motion-icon" aria-hidden="true">Ⅱ</span
-      ><span class="motion-label">Pause motion</span>
-    </button>
-    <div class="page-progress" aria-hidden="true"><i></i></div>
-    <script type="module" src="./script.js"></script>
   </body>
 </html>

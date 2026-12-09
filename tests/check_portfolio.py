@@ -1,107 +1,109 @@
-"""Browser regression checks. Run against the local preview with Playwright.
+"""Browser regression checks for the portfolio. Run against a local preview:
+    python3 -m http.server 4173 --bind 127.0.0.1
 PORTFOLIO_URL defaults to http://127.0.0.1:4173; CHROME_PATH is optional.
 """
-import json
 import os
-from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('PORTFOLIO_URL', 'http://127.0.0.1:4173')
 CHROME = os.environ.get('CHROME_PATH')
-ROOT = Path(__file__).resolve().parents[1]
+VIEWPORTS = [(320, 640), (390, 844), (768, 1024), (1024, 700), (1280, 720), (1440, 900), (1920, 1080)]
+
+
+def track_x(page, sel):
+    return page.evaluate(f'new DOMMatrix(getComputedStyle(document.querySelector("{sel} .track")).transform).m41')
+
 
 with sync_playwright() as p:
-    options = {'headless': True, 'args': ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-accelerated-video-decode', '--disable-gpu']}
+    opts = {'headless': True}
     if CHROME:
-        options['executable_path'] = CHROME
-    browser = p.chromium.launch(**options)
-    context = browser.new_context(viewport={'width': 1440, 'height': 960})
-    page = context.new_page()
+        opts['executable_path'] = CHROME
+    browser = p.chromium.launch(**opts)
+
+    # Desktop: vertical scroll drives the pinned tracks sideways.
+    page = browser.new_page(viewport={'width': 1440, 'height': 900})
     errors, failed = [], []
-    page.on('pageerror', lambda error: errors.append(str(error)))
-    page.on('response', lambda response: failed.append(response.url) if response.status >= 400 and response.url.startswith(BASE) else None)
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('response', lambda r: failed.append(r.url) if r.status >= 400 else None)
     page.goto(BASE, wait_until='networkidle')
-    page.wait_for_selector('.webgl-ready')
-    page.add_style_tag(content='html { scroll-behavior: auto !important; }')
-    assert page.locator('h1').inner_text() == 'Intelligence,\nin motion.'
-    assert page.locator('.paper').count() == 6
-    page.wait_for_timeout(500)
-    first = page.locator('canvas').screenshot()
-    page.evaluate('window.scrollTo({top:innerHeight * 2.8, behavior:"instant"})')
-    page.wait_for_timeout(1800)
-    assert first != page.locator('canvas').screenshot(), 'The scroll-driven scene must change'
-    page.locator('.motion-toggle').click()
-    page.wait_for_timeout(100)
-    page.mouse.move(0, 0)
-    page.wait_for_timeout(150)
-    frozen = page.screenshot()
-    page.wait_for_timeout(350)
-    assert frozen == page.screenshot(), 'Pause must stop animation'
-    assert page.locator('.motion-toggle').get_attribute('aria-pressed') == 'true'
-    page.locator('.motion-toggle').click()
-    page.locator('[data-filter="review"]').click()
-    assert page.locator('.paper:visible').count() == 4
-    page.locator('[data-filter="accepted"]').click()
-    assert page.locator('.paper:visible').count() == 1
-    assert 'Micro-UAV' in page.locator('.paper:visible').inner_text()
-    page.locator('.paper:visible summary').focus()
+    assert page.locator('h1').inner_text().split() == ['NARENDHIRAN', 'VIJAYAKUMAR']
+    assert page.evaluate('document.documentElement.classList.contains("pinned")')
+    assert page.locator('.paper-list li').count() == 6
+    assert track_x(page, '#top') == 0
+    start = page.evaluate('document.getElementById("top").offsetTop')
+    page.evaluate(f'scrollTo(0,{start + 1200})')
+    page.wait_for_timeout(200)
+    assert abs(track_x(page, '#top') + 1200) < 2, 'research track must move 1:1 with scroll'
+    assert page.evaluate('document.documentElement.dataset.dir') == 'x'
+    page.evaluate('scrollTo(0, document.getElementById("papers").offsetTop)')
+    page.wait_for_timeout(200)
+    assert page.evaluate('document.documentElement.dataset.dir') == 'y'
+    assert page.evaluate('document.documentElement.dataset.tone') == 'blue'
+
+    # Nav anchor into a horizontal track lands with that panel in view.
+    page.evaluate('scrollTo(0,0)')
+    page.add_style_tag(content='html{scroll-behavior:auto!important}')
+    page.emulate_media(reduced_motion='reduce')
+    page.locator('.bar a[href="#projects"]').click()
+    page.wait_for_timeout(300)
+    box = page.locator('#projects .projects-head').bounding_box()
+    assert 0 <= box['x'] < 1440 and 0 <= box['y'] < 900
+    page.locator('.bar a[href="#research"]').click()
+    page.wait_for_timeout(300)
+    box = page.locator('#research').bounding_box()
+    assert 0 <= box['x'] < 300, box
+
+    # Keyboard focus on an off-screen card brings it into view.
+    page.locator('#projects .card').last.focus()
+    page.wait_for_timeout(300)
+    box = page.locator('#projects .card').last.bounding_box()
+    assert box['x'] >= 0 and box['x'] + box['width'] <= 1440, box
+    assert page.evaluate('document.querySelector("#projects .pin").scrollLeft') == 0
+
+    # Publication preview swaps on hover.
+    page.locator('.paper-list li').nth(4).hover()
+    assert 'micro-uav' in page.locator('.preview img').get_attribute('src')
+
+    # Video toggle.
+    page.locator('.video-toggle').focus()
+    page.wait_for_timeout(300)
+    was = page.evaluate('document.querySelector("video").paused')
     page.keyboard.press('Enter')
-    assert page.locator('.paper:visible').get_attribute('open') is not None
-    page.locator('[data-filter="preprint"]').click()
-    assert 'AURASeg' in page.locator('.paper:visible').inner_text()
-    page.locator('[data-filter="all"]').click()
-    assert page.locator('.paper:visible').count() == 6
-    page.locator('.video-toggle').click()
-    page.wait_for_function('!document.querySelector("video").paused && document.querySelector("video").currentTime > 0')
-    page.locator('.video-toggle').click()
-    page.wait_for_function('document.querySelector("video").paused')
-    for ident in ['intro','question','rethink','act','research','projects','publications','about','contact']:
-        page.evaluate('(id) => window.scrollTo({top:document.getElementById(id).offsetTop,behavior:"instant"})', ident)
-        page.wait_for_timeout(150)
-    page.wait_for_function('Array.from(document.images).every(i => i.complete && i.naturalWidth > 0)')
-    missing_anchors = page.evaluate("""Array.from(document.links).map(a=>a.getAttribute('href')).filter(h=>h.startsWith('#')).map(h=>h.slice(1)).filter(id=>!document.getElementById(id))""")
-    assert not missing_anchors, missing_anchors
-    response = context.request.get(BASE + '/cv_4.pdf')
-    assert response.ok and response.body().startswith(b'%PDF')
-    for width, height in [(1920,1080),(1440,900),(1024,768),(768,1024),(390,844),(375,667),(320,568)]:
-        page.set_viewport_size({'width':width,'height':height})
-        page.wait_for_timeout(150)
-        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Horizontal overflow at {width}'
-    page.evaluate('window.scrollTo({top:0,behavior:"instant"})')
-    page.locator('.menu-toggle').click()
-    assert page.locator('#mobile-nav').is_visible()
-    page.keyboard.press('Escape')
-    assert page.locator('#mobile-nav').is_hidden()
-    assert page.locator('.menu-toggle').evaluate('(el)=>el===document.activeElement')
-    page.locator('.menu-toggle').click()
-    page.locator('#mobile-nav a[href="#about"]').click()
-    assert page.locator('#mobile-nav').is_hidden()
+    page.wait_for_function(f'document.querySelector("video").paused === {str(not was).lower()}')
+    page.keyboard.press('Enter')
+    page.wait_for_function(f'document.querySelector("video").paused === {str(was).lower()}')
+    page.wait_for_timeout(200)
+    assert page.locator('.video-toggle').get_attribute('aria-pressed') == str(not was).lower()
+
+    # All images load.
+    page.evaluate('scrollTo(0, document.body.scrollHeight)')
+    page.evaluate('document.querySelectorAll("img").forEach(i => i.loading = "eager")')
+    page.wait_for_timeout(800)
+    broken = page.evaluate('[...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src)')
+    assert not broken, broken
     assert not errors, errors
     assert not failed, failed
-    context.close()
-    # Reduced motion starts static, but normal page navigation stays available.
-    reduced = browser.new_context(reduced_motion='reduce', viewport={'width':390,'height':844})
-    page = reduced.new_page(); page.goto(BASE, wait_until='networkidle')
-    assert page.locator('.motion-toggle').get_attribute('aria-pressed') == 'true'
-    assert page.locator('html').evaluate('(el)=>getComputedStyle(el).scrollBehavior') == 'auto'
-    assert page.locator('.hero').is_visible()
-    reduced.close()
-    # All factual content and the illustrated robot survive JavaScript being disabled.
-    nojs = browser.new_context(java_script_enabled=False,viewport={'width':390,'height':844})
-    page = nojs.new_page(); page.goto(BASE)
-    assert page.locator('h1').is_visible()
-    assert page.locator('.robot-fallback').is_visible()
-    assert page.locator('.paper').count() == 6
-    assert page.locator('#about h2').is_visible()
-    assert not page.evaluate('document.documentElement.scrollWidth > innerWidth')
-    nojs.close()
-    fallback = browser.new_context()
-    page = fallback.new_page()
-    page.add_init_script('const original=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(kind,...args){if(kind.includes("webgl")) return null; return original.call(this,kind,...args)}')
-    page.goto(BASE,wait_until='networkidle')
-    assert page.locator('.robot-fallback').is_visible()
-    page.locator('[data-filter="accepted"]').click()
-    assert page.locator('.paper:visible').count() == 1
-    fallback.close()
+    page.close()
+
+    # Every viewport: no page-level horizontal overflow, content reachable.
+    for w, h in VIEWPORTS:
+        pg = browser.new_page(viewport={'width': w, 'height': h})
+        pg.goto(BASE, wait_until='networkidle')
+        assert pg.evaluate('document.documentElement.scrollWidth') <= w, (w, h)
+        if w < 900:
+            assert not pg.evaluate('document.documentElement.classList.contains("pinned")')
+            pg.locator('#top .pin').evaluate('el => el.scrollBy(400, 0)')
+            pg.wait_for_timeout(200)
+            assert pg.locator('#top .pin').evaluate('el => el.scrollLeft') > 0, 'tracks swipe on small screens'
+        pg.close()
+
+    # JavaScript disabled: tracks fall back to swipeable rows, all content present.
+    ctx = browser.new_context(java_script_enabled=False, viewport={'width': 1280, 'height': 800})
+    pg = ctx.new_page()
+    pg.goto(BASE)
+    assert pg.locator('.panel').count() >= 10
+    assert pg.locator('#top .pin').evaluate('el => getComputedStyle(el).overflowX') == 'auto'
+    ctx.close()
+
     browser.close()
-print(json.dumps({'result':'PASS','checks':['scroll animation','pause/resume','publication filters','keyboard disclosure','video playback','local assets','anchors','resume PDF','7 viewport sizes','mobile navigation','reduced motion','no JavaScript','WebGL fallback']}))
+print('All portfolio checks passed.')
