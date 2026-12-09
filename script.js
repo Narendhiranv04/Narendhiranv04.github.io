@@ -50,13 +50,6 @@
       const x = p * t.distance;
       t.track.style.transform = `translate3d(${-x}px,0,0)`;
       if (y >= start && y <= start + t.distance) dir = "x";
-      if (!still.matches) {
-        for (const panel of t.panels) {
-          const left = panel.offsetLeft - x;
-          const enter = clamp(1 - left / innerWidth);
-          panel.style.setProperty("--s", (1.08 - 0.08 * enter).toFixed(4));
-        }
-      }
     }
 
     for (const s of sections) if (top(s) <= mid) current = s;

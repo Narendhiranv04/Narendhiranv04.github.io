@@ -30,6 +30,8 @@ with sync_playwright() as p:
     assert page.locator('h1').inner_text().split() == ['NARENDHIRAN', 'VIJAYAKUMAR']
     assert page.evaluate('document.documentElement.classList.contains("pinned")')
     assert page.locator('.paper-list li').count() == 6
+    assert page.locator('.work').count() == 4
+    assert page.locator('.timeline li').count() == 6
     # Name is sized to fill its tile on the front page.
     fit = page.evaluate('(() => { const t = document.querySelector(".t-name"), w = Math.max(...[...t.querySelectorAll(".line")].map(l => l.getBoundingClientRect().width)); return w / t.clientWidth; })()')
     assert 0.8 < fit <= 1.0, fit
@@ -42,8 +44,14 @@ with sync_playwright() as p:
     page.wait_for_timeout(100)
     assert not page.evaluate('[...document.querySelectorAll(".name .ch")].some(c => c.style.getPropertyValue("--w"))')
     # Front-page tiles jump into the research track.
-    page.locator('.t-rpx').click()
-    page.wait_for_function('() => { const x = document.getElementById("rpx").getBoundingClientRect().left; return x >= 0 && x < 200; }', timeout=5000)
+    page.locator('.t-research').click()
+    page.wait_for_function('() => { const x = document.getElementById("research").getBoundingClientRect().left; return x >= 0 && x < 200; }', timeout=5000)
+    # Research figures are shown at their natural shape (no crop, no zoom).
+    page.evaluate('document.querySelectorAll(".work-fig img").forEach(i => i.loading = "eager")')
+    page.wait_for_function('[...document.querySelectorAll(".work-fig img")].every(i => i.complete && i.naturalWidth > 0)')
+    for fig in page.locator('.work-fig').all():
+        ratio = fig.evaluate('el => { const i = el.querySelector("img"); return (el.clientWidth / el.clientHeight) / (i.naturalWidth / i.naturalHeight); }')
+        assert abs(ratio - 1) < 0.03, ratio
     page.wait_for_timeout(1200)  # let the smooth scroll settle
     page.evaluate('scrollTo({top: 0, behavior: "instant"})')
     page.wait_for_timeout(300)
