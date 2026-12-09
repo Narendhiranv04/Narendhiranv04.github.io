@@ -53,8 +53,8 @@
     }
 
     for (const s of sections) if (top(s) <= mid) current = s;
-    const tone = current.classList.contains("tone-blue")
-      ? "blue"
+    const tone = current.classList.contains("tone-forest")
+      ? "forest"
       : current.classList.contains("tone-ink")
         ? "ink"
         : "paper";
@@ -142,24 +142,27 @@
     li.addEventListener("focusin", show);
   }
 
-  // Videos play while visible (unless reduced motion). The research demo has a toggle.
-  const demo = document.getElementById("robust-video");
-  const toggle = document.querySelector(".video-toggle");
-  let userPaused = still.matches;
-  const sync = () => {
-    toggle.textContent = demo.paused ? "Play" : "Pause";
-    toggle.setAttribute("aria-pressed", String(!demo.paused));
-  };
-  demo.addEventListener("play", sync);
-  demo.addEventListener("pause", sync);
-  toggle.addEventListener("click", () => {
-    userPaused = !demo.paused;
-    if (demo.paused) demo.play().catch(() => {});
-    else demo.pause();
-  });
+  // Videos play while visible (unless reduced motion). Each research clip has a Play/Pause toggle.
+  const held = new WeakMap();
+  for (const btn of document.querySelectorAll(".video-toggle")) {
+    const v = document.getElementById(btn.getAttribute("aria-controls"));
+    if (!v) continue;
+    held.set(v, still.matches);
+    const sync = () => {
+      btn.textContent = v.paused ? "Play" : "Pause";
+      btn.setAttribute("aria-pressed", String(!v.paused));
+    };
+    v.addEventListener("play", sync);
+    v.addEventListener("pause", sync);
+    btn.addEventListener("click", () => {
+      held.set(v, !v.paused);
+      if (v.paused) v.play().catch(() => {});
+      else v.pause();
+    });
+  }
   const watcher = new IntersectionObserver((entries) => {
     for (const { target: v, isIntersecting } of entries) {
-      const hold = v === demo ? userPaused : still.matches;
+      const hold = held.has(v) ? held.get(v) : still.matches;
       if (isIntersecting && !hold) v.play().catch(() => {});
       else if (!isIntersecting) v.pause();
     }

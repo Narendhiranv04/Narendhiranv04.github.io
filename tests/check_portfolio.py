@@ -64,7 +64,7 @@ with sync_playwright() as p:
     page.evaluate('scrollTo(0, document.getElementById("papers").offsetTop)')
     page.wait_for_timeout(200)
     assert page.evaluate('document.documentElement.dataset.dir') == 'y'
-    assert page.evaluate('document.documentElement.dataset.tone') == 'blue'
+    assert page.evaluate('document.documentElement.dataset.tone') == 'forest'
 
     # Nav anchor into a horizontal track lands with that panel in view.
     page.evaluate('scrollTo(0,0)')
@@ -79,6 +79,16 @@ with sync_playwright() as p:
     box = page.locator('#research').bounding_box()
     assert 0 <= box['x'] < 300, box
 
+    # Collaborations tile: five rows; each in-page row lands on its panel.
+    assert page.locator('.t-collab .collab a').count() == 5
+    for target in ['#rpx', '#moto', '#exo']:
+        page.evaluate('scrollTo(0,0)')
+        page.wait_for_timeout(100)
+        page.locator(f'.t-collab a[href="{target}"]').click()
+        page.wait_for_timeout(300)
+        box = page.locator(target).bounding_box()
+        assert 0 <= box['x'] and box['x'] + box['width'] <= 1440 and 0 <= box['y'] < 900, (target, box)
+
     # Keyboard focus on an off-screen card brings it into view.
     page.locator('#projects .card').last.focus()
     page.wait_for_timeout(300)
@@ -90,16 +100,19 @@ with sync_playwright() as p:
     page.locator('.paper-list li').nth(4).hover()
     assert 'micro-uav' in page.locator('.preview img').get_attribute('src')
 
-    # Video toggle.
-    page.locator('.video-toggle').focus()
-    page.wait_for_timeout(300)
-    was = page.evaluate('document.getElementById("robust-video").paused')
-    page.keyboard.press('Enter')
-    page.wait_for_function(f'document.getElementById("robust-video").paused === {str(not was).lower()}')
-    page.keyboard.press('Enter')
-    page.wait_for_function(f'document.getElementById("robust-video").paused === {str(was).lower()}')
-    page.wait_for_timeout(200)
-    assert page.locator('.video-toggle').get_attribute('aria-pressed') == str(not was).lower()
+    # Every research clip has a working Play/Pause toggle.
+    assert page.locator('.video-toggle').count() == 3
+    for btn in page.locator('.video-toggle').all():
+        vid = btn.get_attribute('aria-controls')
+        btn.focus()
+        page.wait_for_timeout(300)
+        was = page.evaluate(f'document.getElementById("{vid}").paused')
+        page.keyboard.press('Enter')
+        page.wait_for_function(f'document.getElementById("{vid}").paused === {str(not was).lower()}')
+        page.keyboard.press('Enter')
+        page.wait_for_function(f'document.getElementById("{vid}").paused === {str(was).lower()}')
+        page.wait_for_timeout(200)
+        assert btn.get_attribute('aria-pressed') == str(not was).lower(), vid
 
     # All images load.
     page.evaluate('scrollTo(0, document.body.scrollHeight)')

@@ -11,3 +11,13 @@ Rendered from the vector figures in each paper's PDF at 2600 px wide (PyMuPDF), 
 | `rpx.webp` | https://arxiv.org/abs/2611.38184 | Fig. 1, RPX overview |
 | `auraseg.webp` | https://arxiv.org/abs/2510.21536 | Fig. 2, architecture |
 | `micro-uav.webp` | https://arxiv.org/abs/2510.21648 | Fig. 2, onboard navigation pipeline |
+
+## Research clips (`assets/kinetic/`)
+
+All re-encoded to 960 × 540 H.264, no audio.
+
+| File | Source |
+| --- | --- |
+| `rimor-multi-shelf.mp4` | Owner-supplied `K3_multi_shelf.gif` (RIMOR, RSS 2027 submission), 20 fps |
+| `grab-living-room.mp4` | `videos/living_room_L6_grab_tamp.mp4` on the `gh-pages` branch of https://github.com/Narendhiranv04/GRAB-TAMP, sped up 4× (225 s → 56 s) |
+| `robust-kitchen.mp4` | ROBUST-TAMP kitchen simulation, carried over from the first build of this site |

@@ -11,7 +11,7 @@
     <meta property="og:title" content="Narendhiran Vijayakumar" />
     <meta property="og:description" content="Pre-doctoral researcher, IIIT Hyderabad. Robot manipulation." />
     <meta property="og:image" content="https://narendhiranv04.github.io/assets/kinetic/social-preview.jpg" />
-    <meta name="theme-color" content="#f3f1ec" />
+    <meta name="theme-color" content="#f4f2ee" />
     <link rel="icon" href="./assets/kinetic/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="./assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./styles.css" />
@@ -66,6 +66,7 @@
                     <li><a href="https://scholar.google.com/citations?user=ge9liYgAAAAJ&hl=en" target="_blank" rel="noopener">Scholar</a></li>
                     <li><a href="https://github.com/Narendhiranv04" target="_blank" rel="noopener">GitHub</a></li>
                     <li><a href="https://www.linkedin.com/in/narendhiranv/" target="_blank" rel="noopener">LinkedIn</a></li>
+                    <li><a href="https://x.com/narendhiranv04" target="_blank" rel="noopener">X</a></li>
                     <li><a href="./cv_4.pdf" target="_blank" rel="noopener">CV</a></li>
                   </ul>
                 </div>
@@ -78,7 +79,7 @@
                   <img src="./assets/figures/robust-tamp-sm.webp" alt="" />
                   <img src="./assets/figures/rpx-sm.webp" alt="" />
                 </span>
-                <span class="t-foot"><b>Research</b><small>4 papers under review</small><i>→</i></span>
+                <span class="t-foot"><b>Research</b><i>→</i></span>
               </a>
 
               <a class="tile t-projects" href="#projects">
@@ -91,30 +92,35 @@
                 <span class="t-foot"><b>Projects</b><i>→</i></span>
               </a>
 
-              <a class="tile t-papers" href="#papers">
-                <ul class="venues" aria-hidden="true">
-                  <li>RSS 2027</li>
-                  <li>ICRA 2027</li>
-                  <li>AAMAS 2027</li>
-                  <li>ICRA 2027</li>
-                  <li>LNME 2025</li>
-                  <li>arXiv 2025</li>
+              <div class="tile t-collab">
+                <ul class="collab">
+                  <li><a href="#research"><b>IIIT Hyderabad</b><span>RIMOR · GRAB-TAMP · ROBUST-TAMP</span><i>→</i></a></li>
+                  <li><a href="#rpx"><b>UT Dallas</b><span>RPX</span><i>→</i></a></li>
+                  <li><a href="#moto"><b>NTU Singapore</b><span>Moto-Memory-VLA</span><i>→</i></a></li>
+                  <li><a href="#exo"><b>Monash University</b><span>GRU-Fuzzy Exoskeleton</span><i>→</i></a></li>
+                  <li><a href="https://arxiv.org/abs/2510.21536" target="_blank" rel="noopener"><b>IIT Bombay</b><span>AURASeg</span><i>↗</i></a></li>
                 </ul>
-                <span class="t-foot"><b>Papers</b><i>↓</i></span>
-              </a>
+                <p class="t-foot"><b>Collaborations</b></p>
+              </div>
             </nav>
 
             <article class="panel work" id="research" style="--ar: 1.333">
               <a class="work-fig" href="./assets/figures/rimor.webp" target="_blank" rel="noopener" aria-label="Open the RIMOR architecture figure">
                 <img src="./assets/figures/rimor.webp" alt="RIMOR architecture: a task-conditioned cVAE proposes relocations, a learned energy scores executability and target feasibility, and Monte Carlo tree search composes longer rearrangements." />
               </a>
-              <div class="work-info">
+              <div class="work-info has-video">
                 <div>
                   <h2>RIMOR</h2>
                   <p class="venue">RSS 2027 · under review</p>
                 </div>
-                <p class="blurb">When a pick or place is blocked, choose which objects to move, where, and in what order. Trained on up to three relocations, it solves up to five.</p>
-                <p class="acts"><span class="soon">Paper soon</span></p>
+                <p class="blurb">When a pick or place is blocked, choose which objects to move, where, and in what order.</p>
+                <p class="acts">
+                  <span class="soon">Paper soon</span>
+                  <button class="video-toggle" type="button" aria-controls="rimor-video" aria-pressed="false">Play</button>
+                </p>
+                <video id="rimor-video" class="autoplay" muted loop playsinline preload="metadata" poster="./assets/kinetic/rimor-multi-shelf.jpg" aria-label="RIMOR clearing blocked placements across two shelves">
+                  <source src="./assets/kinetic/rimor-multi-shelf.mp4" type="video/mp4" />
+                </video>
               </div>
             </article>
 
@@ -122,7 +128,7 @@
               <a class="work-fig" href="https://narendhiranv04.github.io/GRAB-TAMP/" target="_blank" rel="noopener" aria-label="GRAB-TAMP project page">
                 <img src="./assets/figures/grab-tamp.webp" alt="GRAB-TAMP pipeline: a foundation model derives functional requirements, the scene is searched and objects are grounded to roles, then task and motion planning runs." loading="lazy" />
               </a>
-              <div class="work-info">
+              <div class="work-info has-video">
                 <div>
                   <h2>GRAB-TAMP</h2>
                   <p class="venue">ICRA 2027 · under review</p>
@@ -132,7 +138,11 @@
                   <a href="https://arxiv.org/abs/2609.23113" target="_blank" rel="noopener">Paper</a>
                   <a href="https://narendhiranv04.github.io/GRAB-TAMP/" target="_blank" rel="noopener">Project</a>
                   <a href="https://github.com/Narendhiranv04/GRAB-TAMP" target="_blank" rel="noopener">Code</a>
+                  <button class="video-toggle" type="button" aria-controls="grab-video" aria-pressed="false">Play</button>
                 </p>
+                <video id="grab-video" class="autoplay" muted loop playsinline preload="metadata" poster="./assets/kinetic/grab-living-room.jpg" aria-label="GRAB-TAMP living-room scene, shown at 4x speed">
+                  <source src="./assets/kinetic/grab-living-room.mp4" type="video/mp4" />
+                </video>
               </div>
             </article>
 
@@ -179,7 +189,7 @@
       </section>
 
       <!-- Vertical: publications -->
-      <section class="papers tone-blue" id="papers" aria-labelledby="papers-title">
+      <section class="papers tone-forest" id="papers" aria-labelledby="papers-title">
         <div class="papers-side">
           <h2 id="papers-title">Papers</h2>
           <figure class="preview" aria-hidden="true">
@@ -234,7 +244,7 @@
               <p class="tag">Internships and competitions · 2024–25</p>
             </header>
 
-            <a class="panel card" style="--ar: 1.333" href="https://github.com/Narendhiranv04/Moto" target="_blank" rel="noopener">
+            <a class="panel card" id="moto" style="--ar: 1.333" href="https://github.com/Narendhiranv04/Moto" target="_blank" rel="noopener">
               <span class="card-media art" aria-hidden="true">
                 <svg viewBox="0 0 400 300" class="art-memory">
                   <defs>
@@ -260,7 +270,7 @@
               </span>
             </a>
 
-            <a class="panel card" style="--ar: 1.5" href="https://github.com/Narendhiranv04/gru_fis_framework" target="_blank" rel="noopener">
+            <a class="panel card" id="exo" style="--ar: 1.5" href="https://github.com/Narendhiranv04/gru_fis_framework" target="_blank" rel="noopener">
               <span class="card-media art" aria-hidden="true">
                 <svg viewBox="0 0 500 333" class="art-wave">
                   <path class="grid" d="M0 166H500M100 0V333M200 0V333M300 0V333M400 0V333" />
