@@ -4,13 +4,14 @@ const orbit = (() => {
   const all = (s, root = document) => [...root.querySelectorAll(s)];
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
   const fine = matchMedia("(hover:hover) and (pointer:fine)");
-  const ease = "cubic-bezier(.18,.88,.18,1)";
+  const ease = "cubic-bezier(.24,.72,.2,1)";
   const clamp = (x) => Math.max(0, Math.min(x, 1));
   const tau = Math.PI * 2;
   const tile = $(".t-name"),
     field = $(".flow"),
     ctx = field.getContext("2d");
-  let w = 0,
+  let wave = 10,
+    w = 0,
     h = 0,
     time = 0,
     raf,
@@ -25,10 +26,15 @@ const orbit = (() => {
     const bend = Math.sin(u * 8.7 - time * 0.58 + lane * 0.95);
     const fold = Math.cos(5.7 * u + time * 0.26 - lane * 1.1);
     const ripple = Math.sin(16 * u + lane * 2 + time * 0.38);
+    const radius = Math.abs(cursor.x - u);
+    const echo =
+      Math.sin(43 * radius - wave * 7 + lane * 1.8) *
+      Math.exp(-60 * (radius - wave * 0.46) ** 2 - 1.55 * wave);
     const strength = cursor.weight * Math.exp(-32 * (cursor.x - u) ** 2);
     return (
       h *
       (0.5 +
+        0.23 * echo +
         0.225 * bend +
         0.101 * fold +
         0.084 * ripple +
@@ -48,7 +54,10 @@ const orbit = (() => {
       return;
     }
     last = ms;
-    if (!reduced.matches) time += dt;
+    if (!reduced.matches) {
+      time += dt;
+      wave += dt;
+    }
     cursor.weight += (cursor.goal - cursor.weight) * (1 - Math.exp(-dt * 9));
     const lines = 23;
     ctx.clearRect(0, 0, w, h);
@@ -110,7 +119,15 @@ const orbit = (() => {
     if (!b.width) return;
     cursor.x = clamp((e.clientX - b.left) / b.width);
     cursor.y = clamp((e.clientY - b.top) / b.height);
+    if (!cursor.goal) wave = 0;
     cursor.goal = 1;
+  });
+  tile.addEventListener("pointerdown", (e) => {
+    if (reduced.matches || e.target.closest("a")) return;
+    const r = tile.getBoundingClientRect();
+    cursor.x = clamp((e.clientX - r.left) / r.width);
+    wave = 0;
+    resonance.cue("study", Math.round(cursor.x * 6));
   });
   tile.addEventListener("pointerleave", () => (cursor.goal = 0));
 
@@ -232,6 +249,7 @@ const orbit = (() => {
       for (const e of entries) {
         if (e.isIntersecting) {
           e.target.classList.add("arriving");
+          if (!reduced.matches && e.target === route) resonance.cue("pen");
           if (!reduced.matches)
             all(".fold-letter", e.target).forEach((el, i) => {
               el.animate(
@@ -240,8 +258,8 @@ const orbit = (() => {
                   { transform: "none", opacity: 1 },
                 ],
                 {
-                  duration: 600,
-                  delay: Math.min(i * 22, 310),
+                  duration: 940,
+                  delay: Math.min(i * 32, 490),
                   fill: "backwards",
                   easing: ease,
                 },
@@ -292,6 +310,16 @@ const orbit = (() => {
       if (!faded) wake();
     }
     if (!reduced.matches) mark.style.rotate = progress * 540 + "deg";
+    if (!reduced.matches) {
+      const visual = document.querySelector(".study-links");
+      const x = ticks[0].offsetLeft + ticks[0].offsetWidth / 2;
+      const pitch = ticks[1].offsetLeft - ticks[0].offsetLeft;
+      visual.style.setProperty("--pivot", x + pitch * index + "px");
+      visual.style.setProperty(
+        "--stretch",
+        1 + Math.abs(Math.sin(Math.PI * index)) * 2.8,
+      );
+    }
     ticks.forEach((a, i) => {
       const strength = clamp(1 - Math.abs(index - i));
       a.style.setProperty("--strength", strength);
@@ -321,7 +349,41 @@ const orbit = (() => {
 
   // The opening is bounded by twelve blades. Adjacent blades share both
   // vertices so the underlying page is fully covered at the centre of a jump.
-  function aperture(destination, point, commit) {
+  // Three counter-rotating scales, engraved on the blades and the hub.
+  function mechanism(ctx, r, t, opacity) {
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.strokeStyle = ctx.fillStyle = "#111610";
+    ctx.lineWidth = 1;
+    for (let j = 0; j < 3; j++) {
+      ctx.save();
+      ctx.rotate(t * (j === 1 ? -2.4 : 1.6) + j * 0.12);
+      const radius = r * (1 + j * 0.34);
+      ctx.globalAlpha = opacity * (j === 1 ? 0.5 : 0.32);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, tau);
+      ctx.stroke();
+      const n = [72, 12, 120][j];
+      for (let k = 0; k < n; k++) {
+        ctx.rotate(tau / n);
+        const major = k % 5 === 0;
+        if (j === 1) {
+          ctx.beginPath();
+          ctx.arc(radius, 0, r * 0.029, 0, tau);
+          ctx.fill();
+        } else
+          ctx.fillRect(radius, 0, r * (major ? 0.093 : 0.038), major ? 1.6 : 1);
+      }
+      ctx.globalAlpha = opacity * 0.92;
+      ctx.lineWidth = j === 1 ? 2 : 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, 0.4 + j * 0.4);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function aperture(destination, point, commit, complete) {
     const canvas = $(".shutter"),
       ctx = canvas.getContext("2d");
     const colors = destination.closest("#projects")
@@ -340,9 +402,10 @@ const orbit = (() => {
     const maxR = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) * 1.085;
     const started = performance.now();
     let switched = false;
+    resonance.cue("iris");
     function frame(ms) {
-      const t = clamp((ms - started) / 845);
-      const phase = clamp((Math.abs(t - 0.5) - 0.054) / 0.446);
+      const t = reduced.matches ? 1 : clamp((ms - started) / 1680);
+      const phase = clamp((Math.abs(t - 0.5) - 0.072) / 0.428);
       const gap = phase * phase * (3 - 2 * phase);
       const cx = w / 2 + (x - w / 2) * gap,
         cy = h / 2 + (y - h / 2) * gap;
@@ -350,11 +413,16 @@ const orbit = (() => {
       if (!switched && t >= 0.47) {
         switched = true;
         commit();
+        resonance.cue("dock");
       }
       ctx.clearRect(0, 0, w, h);
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate((t - 0.5) * 1.22);
+      ctx.rotate((t - 0.5) * 1.72);
+      if (t > 0.55 && !canvas.dataset.opening) {
+        canvas.dataset.opening = "true";
+        resonance.cue("open");
+      }
       const slices = 12;
       // Each leading edge is tangent to the opening at one vertex.
       for (let i = 0; i < slices; i++) {
@@ -362,7 +430,8 @@ const orbit = (() => {
         const dy = Math.min(w, h) * 0.38;
         const fill = ctx.createLinearGradient(r, 0, r + dy, dy * 0.15);
         fill.addColorStop(0, colors[1]);
-        fill.addColorStop(0.84, colors[0]);
+        fill.addColorStop(0.68, colors[0]);
+        fill.addColorStop(1, colors[1]);
         ctx.fillStyle = ctx.strokeStyle = fill;
         ctx.beginPath();
         const dx = 0.48 * r,
@@ -386,11 +455,15 @@ const orbit = (() => {
         ctx.lineTo(r + dx, reach);
         ctx.stroke();
       }
-      const core = clamp(1 - gap * 5);
+      const sizeBase = Math.min(w, h);
+      if (r < sizeBase * 1.1) {
+        mechanism(ctx, r + sizeBase * 0.142, t, clamp(1.15 - gap * 2.25));
+      }
+      const core = clamp(1 - gap * 7);
       if (core) {
         ctx.fillStyle = "#11120f";
         const size = core * Math.min(w, h) * 0.096;
-        ctx.rotate(t * 1.5);
+        ctx.rotate(t * 3.8);
         for (let i = 0; i < 6; i++) {
           ctx.rotate(tau / 12);
           ctx.fillRect(-size, -size * 0.12, 2 * size, 0.24 * size);
@@ -400,6 +473,8 @@ const orbit = (() => {
       if (t < 1) requestAnimationFrame(frame);
       else {
         canvas.hidden = true;
+        delete canvas.dataset.opening;
+        complete();
         canvas.width = canvas.height = 1;
       }
     }
@@ -414,6 +489,7 @@ const orbit = (() => {
       wrap = $(".loupe"),
       photo = $("img", wrap);
     let source,
+      magnify,
       closing = false;
     function zoom(event) {
       const rect = photo.getBoundingClientRect();
@@ -423,7 +499,9 @@ const orbit = (() => {
             clamp((event.clientY - rect.top) / rect.height),
           ]
         : [0.5, 0.5];
+      magnify?.cancel();
       const expanded = wrap.classList.toggle("zoomed");
+      if (!closing) resonance.cue(expanded ? "open" : "close");
       bar.textContent = expanded ? "Zoom −" : "Zoom +";
       bar.setAttribute("aria-pressed", String(expanded));
       wrap.scrollTo({
@@ -431,6 +509,19 @@ const orbit = (() => {
         top: y * photo.offsetHeight - wrap.clientHeight / 2,
         behavior: "instant",
       });
+      if (closing || reduced.matches || !rect.width || !rect.height) return;
+      // Hold the picked detail in place while the new image bounds settle.
+      const next = photo.getBoundingClientRect();
+      magnify = photo.animate(
+        [
+          {
+            transformOrigin: "0 0",
+            transform: `translate(${rect.left - next.left}px, ${rect.top - next.top}px) scale(${rect.width / next.width}, ${rect.height / next.height})`,
+          },
+          { transformOrigin: "0 0", transform: "none" },
+        ],
+        { duration: 655, easing: ease },
+      );
     }
     function position() {
       const a = source.getBoundingClientRect(),
@@ -448,6 +539,7 @@ const orbit = (() => {
     function close() {
       if (closing || !dialog.open) return;
       closing = true;
+      resonance.cue("close");
       if (wrap.classList.contains("zoomed")) zoom();
       const done = () => {
         dialog.close();
@@ -462,7 +554,7 @@ const orbit = (() => {
           { transform: "none", opacity: 1 },
           { transform: position(), opacity: 0 },
         ],
-        { duration: 295, easing: "cubic-bezier(.55,.05,.79,.55)" },
+        { duration: 515, easing: "cubic-bezier(.55,.05,.79,.55)" },
       ).onfinish = done;
     }
     for (const link of all(".work-fig,.preview")) {
@@ -474,13 +566,14 @@ const orbit = (() => {
         photo.alt = $("img", link).alt || link.getAttribute("aria-label");
         $("a", dialog).href = link.href;
         dialog.showModal();
+        resonance.cue("open");
         if (!reduced.matches) {
           dialog.animate(
             [
               { transform: position(), opacity: 0 },
               { transform: "none", opacity: 1 },
             ],
-            { duration: 480, easing: ease },
+            { duration: 760, easing: ease },
           );
         }
       };
@@ -528,6 +621,7 @@ const orbit = (() => {
     try {
       await navigator.clipboard.writeText(value);
       label.textContent = "Copied";
+      resonance.cue("success");
       if (!reduced.matches) {
         const icon = $(".star", copy);
         icon.animate(

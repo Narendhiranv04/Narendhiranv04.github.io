@@ -32,7 +32,7 @@
     arm,
     box;
   import("./arm.js")
-    .then((m) => m.mount($(".stage")))
+    .then((m) => m.mount($(".stage"), resonance.cue))
     .then((fn) => {
       arm = fn;
       schedule();
@@ -66,6 +66,7 @@
       sy: frame.offsetHeight / research.offsetHeight,
       ratio: frame.offsetWidth / frame.offsetHeight,
     };
+    if (pinned) mapStops();
     update();
   }
   function unfold(q) {
@@ -97,7 +98,8 @@
   }
   function counter(i) {
     if (active === i) return;
-    if (active >= 0 && scrollY > main.lead) tone(445 + i * 60, 0.055);
+    if (active >= 0 && scrollY > main.lead && !cutting)
+      resonance.cue("study", i);
     active = i;
     $(".count").textContent = "0" + (i + 1) + " / 0" + works.length;
     $(".prev").disabled = i === 0;
@@ -234,6 +236,14 @@
       } else a.removeAttribute("aria-current");
     }
     projectProgress();
+    resonance.travel(
+      y,
+      index,
+      q,
+      pinned ? side.x : side.pin.scrollLeft,
+      current,
+      cutting,
+    );
     orbit.scroll(
       clamp(y / Math.max(1, root.scrollHeight - innerHeight)),
       index,
@@ -265,42 +275,205 @@
       : 0;
     return t.start + t.lead + t.travel * clamp(distance / (t.width || 1));
   }
-  // Give the camera time to travel through the grip on a deliberate jump.
-  // Manual scrolling always takes over from the current pose.
-  let dolly = 0;
-  function stopDolly() {
-    if (dolly) cancelAnimationFrame(dolly);
-    dolly = 0;
+  // A single physical scroll coordinate for the camera and both tracks.
+  // Keep the final lines of tall sections reachable on short displays.
+  let stops = [],
+    flight,
+    gesture,
+    frame,
+    releaseTimer;
+  function mapStops() {
+    const end = root.scrollHeight - innerHeight;
+    const anchors = [
+      0,
+      ...works.map(destination),
+      getTop(papers),
+      side.start - innerHeight,
+      ...all(".panel", side.track).map(destination),
+      side.start + side.travel,
+      getTop($("#about")),
+      end,
+    ];
+    stops = [...new Set(anchors.map((y) => Math.round(clamp(y, end))))].sort(
+      (a, b) => a - b,
+    );
   }
-  for (const type of [
-    "wheel",
-    "touchstart",
-    "keydown",
-    "pointerdown",
-    "resize",
-  ])
-    addEventListener(type, stopDolly, { passive: true, capture: true });
+  const nearest = (y) =>
+    stops.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
+
+  // Keep touch swipes native. Only button-driven moves temporarily release
+  // the browser's snap points, so each intermediate frame can be painted.
+  let mobileTrack, swipeFrame;
+  function panTrack(view, left, behavior) {
+    const start = view.scrollLeft;
+    if (behavior !== "smooth" || Math.abs(start - left) < 2) {
+      view.scrollTo({ left, behavior: "instant" });
+      return;
+    }
+    mobileTrack = view;
+    view.style.scrollSnapType = "none";
+    const begin = performance.now();
+    const duration = 740 + 340 * clamp(Math.abs(start - left) / innerWidth);
+    function move(ms) {
+      const f = clamp((ms - begin) / duration);
+      view.scrollLeft = lerp(start, left, step(f));
+      if (f < 1) swipeFrame = requestAnimationFrame(move);
+      else {
+        view.style.scrollSnapType = "";
+        mobileTrack = null;
+        resonance.cue("dock");
+      }
+    }
+    swipeFrame = requestAnimationFrame(move);
+  }
+
+  function stopDolly() {
+    if (mobileTrack) {
+      cancelAnimationFrame(swipeFrame);
+      mobileTrack.style.scrollSnapType = "";
+      mobileTrack = null;
+    }
+    clearTimeout(releaseTimer);
+    cancelAnimationFrame(frame);
+    flight = gesture = null;
+  }
+  for (const type of ["touchstart", "keydown", "pointerdown", "hashchange"])
+    addEventListener(
+      type,
+      (e) => {
+        if (
+          e.target.closest?.(".sound") ||
+          (type === "keydown" &&
+            ["Shift", "Control", "Meta", "Alt"].includes(e.key))
+        )
+          return;
+        stopDolly();
+      },
+      { passive: true, capture: true },
+    );
+  // Listen on the window only. Loading a clip also emits a resize event.
+  addEventListener("resize", stopDolly);
   still.addEventListener("change", stopDolly);
+
+  // Hermite interpolation carries velocity through a change of destination.
+  // Cap the slope to prevent overshooting a stop on short reversals.
+  function glide(y, preview = false) {
+    const target = Math.round(clamp(y, root.scrollHeight - innerHeight));
+    const start = scrollY,
+      delta = target - start;
+    const speed = flight?.speed || 0;
+    cancelAnimationFrame(frame);
+    flight = null;
+    if (Math.abs(delta) < 1) return;
+    const dolly = Math.min(start, target) < main.lead - 1;
+    const span = Math.abs(delta) / innerHeight;
+    const duration = preview
+      ? 440
+      : dolly
+        ? 850 + 1580 * Math.sqrt(clamp(span / 0.78))
+        : 680 + 730 * Math.sqrt(clamp(span, 1.6));
+    const slope = clamp((speed * duration) / delta, 2.35);
+    const camera = dolly && !preview && !slope && span > 0.38;
+    const begin = performance.now();
+    flight = { target, speed };
+    function move(ms) {
+      const t = clamp((ms - begin) / duration);
+      // Spend more of the dolly at constant speed, so the projection on
+      // the cube is readable even at the centre of the move.
+      const ramp = Math.min(t, 1 - t);
+      const f = camera
+        ? ramp < 0.18
+          ? (t < 0.5 ? 0 : 1) +
+            (Math.sign(0.5 - t) * ramp * ramp) / (0.36 * 0.82)
+          : (t - 0.09) / 0.82
+        : t * t * (3 - 2 * t) + slope * t * (1 - t) ** 2;
+      flight.speed =
+        (delta / duration) *
+        (camera
+          ? clamp(ramp / 0.18) / 0.82
+          : 6 * t * (1 - t) + slope * (1 - t) * (1 - 3 * t));
+      scrollTo({ top: start + delta * f, behavior: "instant" });
+      if (t < 1) frame = requestAnimationFrame(move);
+      else {
+        flight = null;
+        if (!preview) resonance.cue("dock");
+      }
+    }
+    frame = requestAnimationFrame(move);
+  }
+
+  // A nudge reveals a little of the neighbouring scene. A deliberate wheel
+  // stroke or accumulated trackpad movement releases it into the next stop.
+  // Decaying trackpad tails never queue extra pages.
+  function wheel(e) {
+    if (!pinned && mobileTrack) stopDolly();
+    if (!pinned || e.ctrlKey || e.metaKey || $("dialog").open || !e.cancelable)
+      return;
+    const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    const lane = [main, side].find(
+      (t) =>
+        scrollY >= t.start - 1 && scrollY <= t.start + t.lead + t.travel + 1,
+    );
+    if (horizontal && !lane) return;
+    const amount =
+      (horizontal ? e.deltaX : e.deltaY) *
+      (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1);
+    if (!amount) return;
+    e.preventDefault();
+    if (cutting) return;
+    const now = performance.now(),
+      dir = Math.sign(amount);
+    if (gesture && gesture.dir !== dir && Math.abs(amount) < 3) return;
+    if (
+      !gesture ||
+      gesture.dir !== dir ||
+      now - gesture.time > 175 ||
+      (gesture.released && now - gesture.begin > 580 && Math.abs(amount) >= 28)
+    ) {
+      const from = nearest(scrollY);
+      const adj = stops[stops.indexOf(from) + dir];
+      const to = dir * (from - scrollY) > 3 ? from : adj;
+      if (flight?.target === to) return;
+      if (
+        to == null ||
+        (horizontal &&
+          (to < lane.start - 1 ||
+            to > lane.start + lane.lead + lane.travel + 1))
+      )
+        return;
+      gesture = { begin: now, dir, from, to, distance: 0, released: false };
+    }
+    const g = gesture;
+    g.time = now;
+    if (g.released) return;
+    clearTimeout(releaseTimer);
+    g.distance += Math.abs(amount);
+    const threshold = Math.min(
+      56,
+      Math.max(28, Math.abs(g.to - g.from) * 0.22),
+    );
+    if (g.distance >= threshold) {
+      g.released = true;
+      glide(g.to);
+    } else {
+      glide(
+        scrollY +
+          dir * Math.min(0.16 * Math.abs(g.to - g.from), g.distance * 1.5),
+        true,
+      );
+      releaseTimer = setTimeout(() => {
+        gesture = null;
+        glide(nearest(scrollY));
+      }, 175);
+    }
+  }
+  addEventListener("wheel", wheel, { passive: false });
+
   function go(el, behavior = motion()) {
     stopDolly();
     const target = destination(el);
-    if (
-      pinned &&
-      behavior === "smooth" &&
-      scrollY <= main.lead &&
-      target <= main.lead &&
-      Math.abs(scrollY - target) > 60
-    ) {
-      const start = scrollY,
-        begin = performance.now();
-      const duration = 520 + (830 * Math.abs(target - start)) / main.lead;
-      function move(ms) {
-        const f = clamp((ms - begin) / duration);
-        const t = f - Math.sin(2 * Math.PI * f) * 0.1;
-        scrollTo({ top: lerp(start, target, t), behavior: "instant" });
-        dolly = f < 1 ? requestAnimationFrame(move) : 0;
-      }
-      dolly = requestAnimationFrame(move);
+    if (pinned && behavior === "smooth") {
+      glide(target);
       return;
     }
     if (!pinned) {
@@ -319,7 +492,7 @@
               getComputedStyle(view === reel ? reel : side.track).paddingLeft,
             )
           : 0;
-        view.scrollTo({ left, behavior });
+        panTrack(view, left, behavior);
       }
     }
     scrollTo({ top: target, behavior });
@@ -328,6 +501,7 @@
   // Cross-section jumps change the underlying layout during the iris closure.
   let cutting = false;
   function navigate(el, event) {
+    stopDolly();
     orbit.hidePhoto();
     const distance = Math.abs(destination(el) - scrollY);
     if (
@@ -339,11 +513,17 @@
       return;
     }
     cutting = true;
-    orbit.aperture(el, { x: event.clientX, y: event.clientY }, () => {
-      go(el, "instant");
-      update();
-      cutting = false;
-    });
+    orbit.aperture(
+      el,
+      { x: event.clientX, y: event.clientY },
+      () => {
+        go(el, "instant");
+        update();
+      },
+      () => {
+        cutting = false;
+      },
+    );
   }
   document.addEventListener("click", (e) => {
     const a = e.target.closest('a[href^="#"]');
@@ -383,25 +563,6 @@
     )
       go(el.closest(".panel"), "instant");
   });
-  for (const t of [main, side])
-    t.pin.addEventListener(
-      "wheel",
-      (e) => {
-        if (!pinned || e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY))
-          return;
-        if (scrollY < t.start - 1 || scrollY > t.start + t.lead + t.travel + 1)
-          return;
-        e.preventDefault();
-        scrollBy({
-          top:
-            (e.deltaX * (t.lead + t.travel)) /
-            (t.width + innerWidth * (t === main ? 1 : 0)),
-          behavior: "instant",
-        });
-      },
-      { passive: false },
-    );
-
   // A continuous scroll coordinate drives the slider, keyboard and mouse drag.
   // Only capture a mouse gesture after it clearly moves horizontally.
   const slider = $(".project-controls input"),
@@ -419,13 +580,19 @@
     nextProject.disabled = ratio > 0.998;
   }
   function slide(to, behavior) {
-    if (pinned)
-      scrollTo({ top: side.start + clamp(to) * side.travel, behavior });
-    else
-      side.pin.scrollTo({
-        left: clamp(to) * (side.pin.scrollWidth - side.pin.clientWidth),
+    if (pinned) {
+      stopDolly();
+      const target = side.start + clamp(to) * side.travel;
+      if (behavior === "smooth") glide(target);
+      else scrollTo({ top: target, behavior });
+    } else {
+      stopDolly();
+      panTrack(
+        side.pin,
+        clamp(to) * (side.pin.scrollWidth - side.pin.clientWidth),
         behavior,
-      });
+      );
+    }
   }
   function skipProject(dir) {
     const cards = all(".panel", side.track);
@@ -444,6 +611,9 @@
     if (next !== undefined) slide(next / max, motion());
   }
   slider.oninput = () => slide(slider.value / 1000, "instant");
+  slider.onchange = () => {
+    if (pinned) glide(nearest(scrollY));
+  };
   previousProject.onclick = () => skipProject(-1);
   nextProject.onclick = () => skipProject(1);
   side.pin.addEventListener("scroll", schedule, { passive: true });
@@ -501,6 +671,7 @@
             )
           ],
         );
+      else glide(nearest(scrollY));
       setTimeout(() => (suppress = false), 40);
     };
     t.track.addEventListener("pointerup", end);
@@ -553,16 +724,7 @@
       projects.getBoundingClientRect().bottom > innerHeight * 0.5
     ) {
       e.preventDefault();
-      if (pinned)
-        scrollBy({
-          top: (d * $(".card").offsetWidth * side.travel) / side.width,
-          behavior: motion(),
-        });
-      else
-        side.pin.scrollBy({
-          left: d * $(".card").offsetWidth,
-          behavior: motion(),
-        });
+      skipProject(d);
     }
   });
   addEventListener("scroll", schedule, { passive: true });
@@ -643,6 +805,7 @@
   for (const li of all(".paper-list li")) {
     li.onpointerenter = li.onfocusin = () => {
       if (image.getAttribute("src") === li.dataset.thumb) return;
+      resonance.cue("paper");
       if (!still.matches) {
         const sheet = image.cloneNode();
         sheet.alt = "";
@@ -665,7 +828,7 @@
               opacity: 0,
             },
           ],
-          { duration: 520, easing: "cubic-bezier(.2,.75,.2,1)" },
+          { duration: 920, easing: "cubic-bezier(.29,.65,.21,1)" },
         ).onfinish = () => sheet.remove();
       }
       image.src = li.dataset.thumb;
@@ -731,66 +894,11 @@
     plate = null;
   }).observe(portrait);
 
-  // Only settle after wheel input in this gallery. Scrollbar dragging and
-  // deliberate timeline scrubbing remain continuous.
-  let settleTimer,
-    lastWheel = 0,
-    wheelDirection = 0;
-  addEventListener(
-    "wheel",
-    (e) => {
-      if (e.ctrlKey || !pinned || $("dialog").open) return;
-      lastWheel = performance.now();
-      wheelDirection = Math.sign(
-        Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY,
-      );
-    },
-    { passive: true },
-  );
-  addEventListener(
-    "scroll",
-    () => {
-      clearTimeout(settleTimer);
-      if (!wheelDirection || !pinned || performance.now() - lastWheel > 450)
-        return;
-      settleTimer = setTimeout(() => {
-        const d = wheelDirection;
-        wheelDirection = 0;
-        if (
-          !pinned ||
-          scrollY <= 0 ||
-          scrollY >= main.lead + main.travel ||
-          cutting
-        )
-          return;
-        const pos =
-          scrollY < main.lead
-            ? scrollY / main.lead
-            : 1 + ((scrollY - main.lead) / main.travel) * (works.length - 1);
-        const ahead = d > 0 ? Math.ceil(pos - 0.045) : Math.floor(pos + 0.045);
-        const target =
-          d > 0
-            ? Math.max(ahead, Math.round(pos))
-            : Math.min(ahead, Math.round(pos));
-        if (target >= 0 && target <= works.length)
-          go(target ? works[target - 1] : hero);
-      }, 190);
-    },
-    { passive: true },
-  );
-  document.addEventListener(
-    "pointerdown",
-    () => {
-      wheelDirection = 0;
-      clearTimeout(settleTimer);
-    },
-    { passive: true },
-  );
-
   // Draw Naren's signature in his original stroke order.
   function sign(el) {
     if (!window.SIGNATURE_REVEAL_PATHS || still.matches || el.childElementCount)
       return;
+    resonance.cue("pen");
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "355 126 2401 894");
     el.append(svg);
@@ -822,41 +930,6 @@
     frame.append(inner);
     link.replaceChildren(frame);
   }
-
-  // Synthesised clicks stay off until explicitly enabled.
-  let audio;
-  const sound = $(".sound");
-  function tone(hz, length = 0.085) {
-    if (
-      !audio ||
-      audio.state !== "running" ||
-      sound.getAttribute("aria-pressed") !== "true"
-    )
-      return;
-    const osc = audio.createOscillator(),
-      gain = audio.createGain(),
-      t = audio.currentTime;
-    osc.frequency.setValueAtTime(hz, t);
-    osc.frequency.exponentialRampToValueAtTime(0.65 * hz, t + length);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.045, t + 0.004);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    osc.connect(gain).connect(audio.destination);
-    osc.start();
-    osc.stop(t + length + 0.005);
-  }
-  sound.onclick = () => {
-    const on = sound.getAttribute("aria-pressed") !== "true";
-    if (on) {
-      audio ??= new AudioContext();
-      audio.resume().then(() => tone(760, 0.16));
-    }
-    sound.setAttribute("aria-pressed", String(on));
-    $("span", sound).textContent = on ? "Sound on" : "Sound off";
-  };
-  for (const [i, a] of all("a,button").entries())
-    a.addEventListener("pointerenter", () => tone(300 + (i % 7) * 52, 0.055));
-  document.addEventListener("click", () => tone(480, 0.11));
 
   // Front page name: sized to fill its tile; letters thin out near the cursor.
   const tile = document.querySelector(".t-name");
@@ -966,9 +1039,9 @@
             { transform: "none", opacity: 1 },
           ],
           {
-            duration: 910,
-            delay: [0, 85, 145, 48, 112, 198][i],
-            easing: "cubic-bezier(.17,.9,.19,1)",
+            duration: 1470,
+            delay: [0, 115, 215, 69, 162, 289][i],
+            easing: "cubic-bezier(.25,.72,.18,1)",
             fill: "backwards",
           },
         ),
@@ -986,9 +1059,9 @@
           { transform: "none", opacity: 1 },
         ],
         {
-          duration: 680,
-          delay: 120 + i * 25,
-          easing: "cubic-bezier(.15,.85,.16,1)",
+          duration: 1050,
+          delay: 210 + i * 36,
+          easing: "cubic-bezier(.25,.72,.16,1)",
           fill: "backwards",
         },
       );

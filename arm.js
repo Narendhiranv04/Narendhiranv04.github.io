@@ -56,6 +56,7 @@ const fragmentShader = `
 varying float colorIndex;
 varying vec3 N,P;
 uniform vec3 joints[6];
+uniform float scan;
 float strip(vec3 d,vec3 l,float s){
  return pow(max(0.,dot(d,normalize(l))),s);
 }
@@ -83,6 +84,18 @@ void main(){
  float ground=max(0.,-n.y-.14);
  color+=vec3(.26,.34,.04)*ground*(.2+.8*shadow)*(.42+.58*dark);
  color+=vec3(.014)*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.067,.0058))))-.5);
+ // A thin inspection plane cuts across the actual articulated surfaces.
+ // Grid lines are in world space and stay registered as the wrist turns.
+ float cut=P.x+.21*P.z-scan;
+ float windowing=1.-smoothstep(.04,.126,abs(cut));
+ vec3 grid=P*54.;
+ vec3 line=abs(fract(grid-.5)-.5)/max(fwidth(grid),vec3(.0001));
+ float lattice=1.-smoothstep(.05,.85,min(min(line.x,line.y),line.z));
+ float edge=1.-smoothstep(.0008,.004+fwidth(cut),abs(cut));
+ vec3 graphite=vec3(.07,.09,.09)+.21*reflection+.46*fresnel;
+ vec3 signal=vec3(.79,1.,.34);
+ color=mix(color,mix(graphite,signal,.53*lattice),.94*windowing);
+ color=mix(color,signal,edge);
  gl_FragColor=vec4(color,1.);
 }`;
 
@@ -141,6 +154,14 @@ function makeToken() {
         col+=.05*p.z+.024*(p.x+p.y);
         col=mix(col,lime,smoothEdge(d)*(1.-smoothstep(.0,.37,reveal)));
         if(n.y>.99){
+          // Range marks rotate away as the film expands into the viewport.
+          float radial=length(xy);
+          float theta=atan(xy.y,xy.x)+reveal*1.65;
+          float marks=smoothstep(.84,.99,cos(theta*48.));
+          float rim=smoothEdge(abs(radial-.698)-.004);
+          float ticks=marks*smoothEdge(abs(radial-.744)-.027);
+          float visible=smoothstep(.004,.15,reveal)*(1.-smoothstep(.43,.81,reveal));
+          col=mix(col,lime,visible*max(.54*rim,.82*ticks));
           vec2 uv=xy*vec2(1.,frameRatio)/1.54;
           float rect=max(abs(uv.x),abs(uv.y));
           float shutter=step(.001,reveal)*smoothEdge(rect-reveal*.501);
@@ -163,12 +184,16 @@ function makeFloor() {
     new T.ShaderMaterial({
       depthWrite: false,
       transparent: true,
-      uniforms: { target: { value: new T.Vector2() }, fade: { value: 1 } },
+      uniforms: {
+        target: { value: new T.Vector2() },
+        fade: { value: 1 },
+        pulse: { value: 0 },
+      },
       vertexShader: `varying vec2 v;
     void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `varying vec2 v;
     uniform vec2 target;
-    uniform float fade;
+    uniform float fade,pulse;
     void main(){
       vec2 delta=v-target;
       float r=length(delta);
@@ -177,7 +202,13 @@ function makeFloor() {
       float field=(1.-smoothstep(.008,.025,length(p)))*.27*smoothstep(-.85,.3,v.y);
       float ring=(1.-smoothstep(.0004,.0006+pix,abs(r-.107)))*.42;
       float ticks=(1.-smoothstep(.004,.006,abs(r-.126)))*step(.92,cos(atan(delta.y,delta.x)*48.))*.44;
-      gl_FragColor=vec4(.105,.16,.055,max(field,ring+ticks)*fade);
+      float echo=0.;
+      for(int i=0;i<3;i++){
+        float phase=clamp(pulse-.105*float(i),0.,1.);
+        float dist=abs(r-.112-.51*phase);
+        echo+=smoothstep(.0,.06,phase)*(1.-phase)*(1.-smoothstep(.0004,.001+pix,dist));
+      }
+      gl_FragColor=vec4(.105,.16,.055,max(max(field,ring+ticks),echo*.6)*fade);
     }`,
     }),
   );
@@ -197,7 +228,7 @@ function shadowPlane(size, opacity) {
   );
 }
 
-export async function mount(host) {
+export async function mount(host, cue) {
   const spec = await loadModel();
   const renderer = new T.WebGLRenderer({
     alpha: true,
@@ -211,7 +242,7 @@ export async function mount(host) {
   const material = new T.ShaderMaterial({
     vertexShader,
     fragmentShader,
-    uniforms: { joints: { value: centers } },
+    uniforms: { joints: { value: centers }, scan: { value: -1 } },
   });
   const joints = {};
   for (const { pos, quat, name, parent, geometry } of spec) {
@@ -309,21 +340,39 @@ export async function mount(host) {
       const delta = input[key] - state[key];
       if (reduced || Math.abs(delta) < 0.0004) state[key] = input[key];
       else {
-        state[key] += delta * (1 - Math.exp(-dt * 11));
+        state[key] += delta * (1 - Math.exp(-dt * 7.6));
         moving = true;
       }
     }
     const { x, y, scroll, hover } = state;
     const s = T.MathUtils.smoothstep;
-    const pick = reduced ? 1 : Math.max(s(age, 0.47, 1.58), s(travel, 0, 0.36));
-    const open = reduced ? 0 : 1 - s(age, 0.28, 0.48);
+    const pick = reduced ? 1 : Math.max(s(age, 0.64, 2.15), s(travel, 0, 0.36));
+    const open = reduced ? 0 : 1 - s(age, 0.4, 0.65);
     const z =
       0.034 +
       pick * (0.158 + 0.056 * hover + 0.053 * y + 0.01 * scroll) +
-      0.083 * (reduced ? 0 : 1 - s(age, 0.02, 0.29));
+      0.083 * (reduced ? 0 : 1 - s(age, 0.02, 0.41));
     const extent = 0.59 + 0.069 * pick - 0.089 * x - 0.14 * scroll;
     const pan = -0.1 * pick + 0.32 * x - 0.39 * scroll;
     const twist = -0.16 + 0.81 * scroll + 0.21 * x;
+    if (!reduced && travel < 0.02) {
+      const speed = Math.hypot(input.x - x, input.y - y, input.hover - hover);
+      if (speed > 0.05 || (age > 0.3 && age < 2.05))
+        cue("servo", Math.min(0.85, speed + 0.18));
+      if (age - dt < 0.63 && age >= 0.63) cue("dock");
+    }
+    // Pass the inspection light from the base to the tool as the arm wakes.
+    const inspection = reduced ? 0 : hover;
+    material.uniforms.scan.value = reduced
+      ? -1
+      : -0.29 +
+        1.44 *
+          (age < 2.2 ? s(age, 0.38, 2.2) : 1 - 0.27 * inspection + x * 0.22);
+    floor.material.uniforms.pulse.value = reduced
+      ? 0
+      : age < 2.2
+        ? (age - 0.58) * 0.83
+        : hover * 1.25;
     solve(extent, z, pan, 0.033 + 0.007 * open, twist);
     cube.position.set(
       extent * Math.cos(pan),
@@ -379,7 +428,7 @@ export async function mount(host) {
       ready = true;
       host.classList.add("ready");
     }
-    if (moving || (!reduced && age < 1.65)) wake();
+    if (moving || (!reduced && age < 2.25)) wake();
   }
   function resize() {
     const w = host.clientWidth,

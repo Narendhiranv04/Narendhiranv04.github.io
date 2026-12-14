@@ -28,7 +28,7 @@
   --in: clamp(17px, min(1.83vw, 3.2vh), 45px);
   --mono: "DM Mono", monospace;
   --display: Archivo, sans-serif;
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease: cubic-bezier(0.25, 0.7, 0.18, 1);
 }
 *,
 *::before,
@@ -209,18 +209,6 @@ time,
 }
 .sound[aria-pressed="true"] i {
   background: var(--lime);
-  animation-name: wave;
-  animation-duration: 0.6s;
-  animation-direction: alternate;
-  animation-iteration-count: infinite;
-}
-@keyframes wave {
-  from {
-    transform: scaleY(0.35);
-  }
-  to {
-    transform: scaleY(1.6);
-  }
 }
 .sound span {
   margin-left: 7px;
@@ -397,7 +385,7 @@ html:not(.pinned) #top .pin {
   transition:
     background 0.35s,
     color 0.35s,
-    transform 0.5s var(--ease);
+    transform 0.77s var(--ease);
 }
 .t-foot .diagonal {
   width: 0.63em;
@@ -568,7 +556,7 @@ a.tile:hover i {
   top: 46%;
   transform: translate(-50%, -50%) rotate(-9deg);
   transform-style: preserve-3d;
-  transition: transform 0.65s var(--ease);
+  transition: transform 0.94s var(--ease);
 }
 .back,
 .cover,
@@ -601,7 +589,7 @@ a.tile:hover i {
   top: -11%;
   box-shadow: 0 0 10px #231e4445;
   transform: rotate(var(--a)) translateY(-8%);
-  transition: transform 0.65s var(--ease);
+  transition: transform 0.94s var(--ease);
   transform-origin: 50% 95%;
 }
 .folder img:first-of-type {
@@ -715,7 +703,7 @@ a.tile:hover i {
 }
 .roll span {
   display: block;
-  transition: transform 0.5s var(--ease);
+  transition: transform 0.77s var(--ease);
   text-shadow: 0 1.4em currentColor;
   line-height: 1.4;
 }
@@ -1407,6 +1395,11 @@ a.p-title:hover {
     gap: 6px;
   }
   .sound {
+    justify-content: center;
+    width: 32px;
+    min-height: 38px;
+  }
+  .sound span {
     display: none;
   }
   .cv {
@@ -1778,7 +1771,7 @@ a.p-title:hover {
   position: absolute;
   inset: 0;
   clip-path: circle(0 at var(--mx, 50%) var(--my, 50%));
-  transition: clip-path 0.43s var(--ease);
+  transition: clip-path 0.68s var(--ease);
 }
 .t-about:hover canvas {
   clip-path: circle(43% at var(--mx, 50%) var(--my, 50%));
@@ -1794,7 +1787,7 @@ a.p-title:hover {
   aspect-ratio: 1.44;
 }
 .motion-art > g:first-of-type use {
-  transition: translate 0.5s var(--ease);
+  transition: translate 0.77s var(--ease);
 }
 .card:hover .motion-art > g:first-of-type use:nth-child(odd) {
   translate: 0 -25px;
@@ -1855,7 +1848,7 @@ a.p-title:hover {
   background: var(--lime);
   transition:
     width 0.42s var(--ease),
-    transform 0.48s var(--ease);
+    transform 0.68s var(--ease);
 }
 .bar-name .star {
   transform-origin: center;
@@ -1882,7 +1875,7 @@ dialog a {
   transform: scale(0.93);
 }
 .cv svg {
-  transition: transform 0.48s var(--ease);
+  transition: transform 0.68s var(--ease);
 }
 .cv:hover svg {
   transform: rotate(90deg);
@@ -1925,7 +1918,7 @@ dialog a {
     transparent 65%
   );
   transform: translateX(-120%);
-  transition: transform 0.82s var(--ease);
+  transition: transform 1.24s var(--ease);
 }
 .t-projects:hover .cover:before {
   transform: translateX(120%);
@@ -1948,7 +1941,7 @@ dialog a {
 }
 .folder {
   transition:
-    transform 0.62s var(--ease),
+    transform 0.94s var(--ease),
     opacity 0.32s;
 }
 .peek {
@@ -1961,7 +1954,7 @@ dialog a {
   transform: translateY(48%) scale(0.55) rotate(-9deg);
   opacity: 0;
   transition:
-    transform 0.53s var(--ease),
+    transform 0.84s var(--ease),
     opacity 0.28s;
 }
 .peek.open {
@@ -2014,7 +2007,7 @@ dialog a {
   transform: scaleX(1);
 }
 .collab i {
-  transition: transform 0.48s var(--ease);
+  transition: transform 0.68s var(--ease);
 }
 .collab a:hover i {
   transform: rotate(-45deg);
@@ -2045,7 +2038,7 @@ dialog a {
   top: var(--my);
   left: var(--mx);
   transform: translate(-50%, -50%) scale(0);
-  transition: transform 0.48s var(--ease);
+  transition: transform 0.68s var(--ease);
   pointer-events: none;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -2239,8 +2232,8 @@ dialog .loupe.zoomed {
   transform: scaleX(1);
 }
 .paper-list.arriving li {
-  animation: unveil 0.73s var(--ease) both;
-  animation-delay: calc(var(--row) * 0.063s);
+  animation: unveil 1s var(--ease) both;
+  animation-delay: calc(var(--row) * 0.096s);
 }
 @keyframes unveil {
   from {
@@ -2319,7 +2312,7 @@ dialog .loupe.zoomed {
   padding: 8px;
   background: #fff;
   clip-path: inset(0 0 0 100%);
-  transition: clip-path 0.5s var(--ease);
+  transition: clip-path 0.77s var(--ease);
 }
 .card:hover .drawing {
   transform: none;
@@ -2336,7 +2329,7 @@ dialog .loupe.zoomed {
   letter-spacing: 0.07em;
 }
 .club.arriving li {
-  animation: photos 0.75s var(--ease) backwards;
+  animation: photos 1.1s var(--ease) backwards;
 }
 .club.arriving li:nth-child(2) {
   animation-delay: 80ms;
@@ -2480,7 +2473,7 @@ dialog .loupe.zoomed {
   transform: scale(1.45);
 }
 .timeline.arriving li {
-  animation: station 0.74s calc(var(--i, 0) * 80ms) var(--ease) backwards;
+  animation: station 1.12s calc(var(--i, 0) * 116ms) var(--ease) backwards;
 }
 @keyframes station {
   from {
@@ -2563,6 +2556,71 @@ dialog .loupe.zoomed {
 @media (prefers-reduced-motion: reduce) {
   .orbit-route circle,
   .flow {
+    display: none;
+  }
+}
+
+/* The marker stretches between studies and contracts at each detent. */
+.js .study-links {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .study-links::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    bottom: -6px;
+    left: var(--pivot, 0px);
+    height: 3px;
+    width: 8px;
+    border-radius: 20px;
+    background: var(--lime);
+    transform: translateX(-50%) scaleX(var(--stretch, 1));
+  }
+  .sound i {
+    transition:
+      transform 95ms linear,
+      background 0.42s;
+  }
+  .sound:hover i:nth-child(odd) {
+    transform: scaleY(1.7);
+  }
+  button:not(:disabled):active,
+  .chips a:active,
+  .cv:active {
+    scale: 0.94;
+  }
+  button,
+  .chips a,
+  .cv {
+    transition-property: translate, transform, background, color, scale;
+    transition-duration: 0.52s, 0.56s, 0.35s, 0.35s, 0.22s;
+    transition-timing-function: var(--ease);
+  }
+}
+.sound[hidden] {
+  display: none;
+}
+@media (max-width: 400px) {
+  .bar {
+    gap: 5px;
+  }
+  .utilities {
+    gap: 3px;
+  }
+  .bar-name {
+    gap: 0;
+  }
+  .sound {
+    width: 27px;
+  }
+}
+@media (max-width: 362px) {
+  .bar nav {
+    gap: 7px;
+    font-size: 12px;
+  }
+  .cv .diagonal {
     display: none;
   }
 }
