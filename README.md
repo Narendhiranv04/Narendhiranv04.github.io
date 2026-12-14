@@ -1,39 +1,32 @@
-# Narendhiran Vijayakumar — portfolio
+# Narendhiran Vijayakumar · Robotics portfolio
 
-Branch `feat/kinetic-robotics-portfolio`. A sideways-scrolling one-page site. Vertical scrolling stays native everywhere. In the two horizontal sections (research and projects), the same scroll distance moves the panels sideways, then the page continues downward.
+[Desktop](preview/desktop.jpg) · [Mobile](preview/mobile.jpg) · [Inspection lens](preview/scan.jpg) · [Parts](preview/parts.jpg) · [Points](preview/points.jpg)
 
-Sequence: front page + research (sideways) → publications (down) → projects (sideways) → path + contact (down).
+This is the `feat/blueprint-portfolio` branch, based on `feat/kinetic-robotics-portfolio`. It serves plain HTML, CSS, JavaScript and local assets from the repository root. No build step is required.
 
-The front page is a set of navigation tiles: name, About (portrait), contact, Research (the four architecture figures), Projects (photos) and Collaborations (each institution and the work done there, linking to that panel). The name is sized to fill its tile. On a mouse, letters thin out near the cursor (a variable-font weight effect, off for reduced motion and touch).
-
-Research panels show each paper's architecture figure at its natural aspect ratio, so nothing is cropped or zoomed, with the details in a row below. Figures are rendered from the paper PDFs; see [assets/figures/SOURCES.md](assets/figures/SOURCES.md).
-
-## Preview
+## Preview locally
 
 ```sh
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
-Open http://127.0.0.1:4173. No build step or dependencies. GitHub Pages can serve the repository root.
+Open [localhost](http://127.0.0.1:4173/). Serve the source through HTTP so the browser can load ES modules and the compressed arm geometry.
 
-[Desktop](preview/desktop.jpg) · [Research](preview/research.jpg) · [Publications](preview/papers.jpg) · [Projects](preview/projects.jpg) · [About](preview/about.jpg) · [Mobile](preview/mobile.jpg)
+## Explore
 
-## Files
+- Drag the Panda or focus it and press the arrow keys. Home restores the angle. Switch between Solid, Parts and Points. Hover in Solid to inspect the surface samples.
+- Choose a thumbnail to jump to a [research demo](preview/research.jpg). The three clips have playback, seeking and fullscreen controls. Open a diagram to inspect it at full size.
+- Hover or focus a [paper](preview/papers.jpg) to change the figure. The [projects](preview/projects.jpg) link directly to their source material. The [timeline](preview/about.jpg) links back to related work.
+- The two galleries move horizontally with page scroll when they fit a wide viewport. The rulers, arrow buttons and keyboard also navigate. Smaller screens and reduced motion use native horizontal scrolling. Reduced motion disables autoplay and scroll effects.
+- The static arm illustration remains available without WebGL. Without JavaScript, native video controls and HTML links remain usable.
 
-- `index.html`: all content and links.
-- `styles.css`: palette (bone `#f4f2ee`, ink `#141613`, deep forest `#1f3a2e`, sage `#dfe7d6`, lime `#d4f36b` as a small accent on dark), type (Archivo variable, condensed for headings; DM Mono for labels), and layouts.
-- `script.js`: the scroll engine (pins each `.hscroll` section and maps scroll to `translateX`), nav anchors into horizontal tracks, keyboard focus handling, the publication preview, and the research clips (autoplay while visible, each with a Play/Pause toggle).
-- `resume.html`, `cv_4.pdf`: the résumé. The original LaTeX is in `assets/resume/`.
-- `content.js` and older assets are not loaded by this design and are kept as source material.
+## Sources
 
-## Behaviour
+`index.html` holds content and links. `styles.css` defines layout and typography. `script.js` manages navigation, galleries, diagrams and media. `panda.js` renders the arm on demand.
 
-- Wide screens (≥900 × 560 px): horizontal sections are pinned. The top bar is solid and takes the colour of the current section. A meter in the bar shows overall progress, and its arrow points → or ↓ for the current scroll direction.
-- Small screens: the front page and research stack vertically, and projects become a swipe row. Without JavaScript, both tracks are native swipe rows. All content is plain HTML.
-- Tabbing to a link in an off-screen panel scrolls that panel into view. Nav links jump to the right point inside a track.
-- Reduced motion: no image easing, no video autoplay, and the timeline is drawn immediately.
+See [model and renderer credits](assets/panda/NOTICE.md), [paper figures and research clips](assets/figures/SOURCES.md) and [other assets](assets/kinetic/SOURCES.md). The supplied résumé source is in `assets/resume/`. The printable versions are `cv_4.pdf` and `resume.html`.
 
-## Checks
+## Browser checks
 
 ```sh
 python3 -m venv /tmp/portfolio-qa
@@ -42,4 +35,4 @@ python3 -m venv /tmp/portfolio-qa
 /tmp/portfolio-qa/bin/python tests/check_portfolio.py
 ```
 
-The checks cover the name fitting its tile, the letter hover, tile jumps into the track, research figures shown at their natural aspect ratio, 1:1 scroll-to-sideways mapping, direction and tone switching, nav anchors into tracks, keyboard focus, collaboration links, publication preview, video toggles, image loading, no page overflow at seven viewports (320–1920 px), swipe rows on small screens, and JavaScript disabled.
+Set `CHROME_PATH` to use an installed Chrome executable. The checks cover robot views, keyboard navigation, gallery movement, videos, figures, internal links, eight viewport sizes, reduced motion, disabled JavaScript and unavailable model data.

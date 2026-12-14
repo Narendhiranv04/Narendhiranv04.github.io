@@ -13,4 +13,6 @@ Retrieved December 9, 2026. Project assets are used in the author's own portfoli
 - Archivo variable font: https://github.com/google/fonts/tree/main/ofl/archivo, subset to Latin as WOFF2 (SIL Open Font License, `../fonts/Archivo-OFL.txt`).
 - DM Mono: existing locally hosted font and OFL license.
 
-Design references: https://www.bigdirty.agency/, https://timvandamme.com/, https://www.mackenziechild.me/. They informed the sideways panel sequence, paper texture, and condensed type. No code, imagery, or text was copied.
+The RIMOR and GRAB-TAMP clips and their stills are documented in [figure and clip sources](../figures/SOURCES.md). The Panda model, original render and Three.js attribution are in [model credits](../panda/NOTICE.md). The signature and reveal paths come from the owner's repository. The Moto and gait illustrations are original inline SVGs.
+
+Design references included [Big Dirty](https://www.bigdirty.agency/), [Tim Van Damme](https://timvandamme.com/) and [Mackenzie Child](https://www.mackenziechild.me/). They informed the horizontal galleries and typography.

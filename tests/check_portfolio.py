@@ -1,148 +1,140 @@
-"""Browser regression checks for the portfolio. Run against a local preview:
-    python3 -m http.server 4173 --bind 127.0.0.1
-PORTFOLIO_URL defaults to http://127.0.0.1:4173; CHROME_PATH is optional.
-"""
+"""Run with Python Playwright and a local Chrome install (CHROME_PATH)."""
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
+from pathlib import Path
+from threading import Thread
+
 from playwright.sync_api import sync_playwright
 
-BASE = os.environ.get('PORTFOLIO_URL', 'http://127.0.0.1:4173')
-CHROME = os.environ.get('CHROME_PATH')
-VIEWPORTS = [(320, 640), (390, 844), (768, 1024), (1024, 700), (1280, 720), (1440, 900), (1920, 1080)]
+ROOT = Path(__file__).resolve().parents[1]
 
 
-def track_x(page, sel):
-    return page.evaluate(f'new DOMMatrix(getComputedStyle(document.querySelector("{sel} .track")).transform).m41')
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def handle(self):
+        try:
+            super().handle()
+        except (ConnectionResetError, BrokenPipeError):
+            pass
 
 
-with sync_playwright() as p:
-    opts = {'headless': True}
-    if CHROME:
-        opts['executable_path'] = CHROME
-    browser = p.chromium.launch(**opts)
+@contextmanager
+def serve():
+    handler = partial(QuietHandler, directory=ROOT)
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/"
+        finally:
+            server.shutdown()
 
-    # Desktop: vertical scroll drives the pinned tracks sideways.
-    page = browser.new_page(viewport={'width': 1440, 'height': 900})
-    errors, failed = [], []
-    page.on('pageerror', lambda e: errors.append(str(e)))
-    page.on('response', lambda r: failed.append(r.url) if r.status >= 400 else None)
-    page.goto(BASE, wait_until='networkidle')
-    page.wait_for_timeout(1200)  # let the front-page tiles finish their entrance
-    assert page.locator('h1').inner_text().split() == ['NARENDHIRAN', 'VIJAYAKUMAR']
-    assert page.evaluate('document.documentElement.classList.contains("pinned")')
-    assert page.locator('.paper-list li').count() == 6
-    assert page.locator('.work').count() == 4
-    assert page.locator('.timeline li').count() == 6
-    # Name is sized to fill its tile on the front page.
-    fit = page.evaluate('(() => { const t = document.querySelector(".t-name"), w = Math.max(...[...t.querySelectorAll(".line")].map(l => l.getBoundingClientRect().width)); return w / t.clientWidth; })()')
-    assert 0.8 < fit <= 1.0, fit
-    # Hovering the name changes letter weights; leaving restores them.
-    box = page.locator('.t-name').bounding_box()
-    page.mouse.move(box['x'] + box['width'] * 0.4, box['y'] + box['height'] * 0.6)
-    page.wait_for_timeout(100)
-    assert page.evaluate('[...document.querySelectorAll(".name .ch")].some(c => c.style.getPropertyValue("--w"))')
-    page.mouse.move(5, 300)
-    page.wait_for_timeout(100)
-    assert not page.evaluate('[...document.querySelectorAll(".name .ch")].some(c => c.style.getPropertyValue("--w"))')
-    # Front-page tiles jump into the research track.
-    page.locator('.t-research').click()
-    page.wait_for_function('() => { const x = document.getElementById("research").getBoundingClientRect().left; return x >= 0 && x < 200; }', timeout=5000)
-    # Research figures are shown at their natural shape (no crop, no zoom).
-    page.evaluate('document.querySelectorAll(".work-fig img").forEach(i => i.loading = "eager")')
-    page.wait_for_function('[...document.querySelectorAll(".work-fig img")].every(i => i.complete && i.naturalWidth > 0)')
-    for fig in page.locator('.work-fig').all():
-        ratio = fig.evaluate('el => { const i = el.querySelector("img"); return (el.clientWidth / el.clientHeight) / (i.naturalWidth / i.naturalHeight); }')
-        assert abs(ratio - 1) < 0.03, ratio
-    page.wait_for_timeout(1200)  # let the smooth scroll settle
-    page.evaluate('scrollTo({top: 0, behavior: "instant"})')
-    page.wait_for_timeout(300)
-    assert abs(track_x(page, '#top')) < 1, track_x(page, '#top')
-    start = page.evaluate('document.getElementById("top").offsetTop')
-    page.evaluate(f'scrollTo(0,{start + 1200})')
-    page.wait_for_timeout(200)
-    assert abs(track_x(page, '#top') + 1200) < 2, 'research track must move 1:1 with scroll'
-    assert page.evaluate('document.documentElement.dataset.dir') == 'x'
-    page.evaluate('scrollTo(0, document.getElementById("papers").offsetTop)')
-    page.wait_for_timeout(200)
-    assert page.evaluate('document.documentElement.dataset.dir') == 'y'
-    assert page.evaluate('document.documentElement.dataset.tone') == 'forest'
 
-    # Nav anchor into a horizontal track lands with that panel in view.
-    page.evaluate('scrollTo(0,0)')
-    page.add_style_tag(content='html{scroll-behavior:auto!important}')
-    page.emulate_media(reduced_motion='reduce')
-    page.locator('.bar a[href="#projects"]').click()
-    page.wait_for_timeout(300)
-    box = page.locator('#projects .projects-head').bounding_box()
-    assert 0 <= box['x'] < 1440 and 0 <= box['y'] < 900
-    page.locator('.bar a[href="#research"]').click()
-    page.wait_for_timeout(300)
-    box = page.locator('#research').bounding_box()
-    assert 0 <= box['x'] < 300, box
-
-    # Collaborations tile: five rows; each in-page row lands on its panel.
-    assert page.locator('.t-collab .collab a').count() == 5
-    for target in ['#rpx', '#moto', '#exo']:
-        page.evaluate('scrollTo(0,0)')
-        page.wait_for_timeout(100)
-        page.locator(f'.t-collab a[href="{target}"]').click()
-        page.wait_for_timeout(300)
-        box = page.locator(target).bounding_box()
-        assert 0 <= box['x'] and box['x'] + box['width'] <= 1440 and 0 <= box['y'] < 900, (target, box)
-
-    # Keyboard focus on an off-screen card brings it into view.
-    page.locator('#projects .card').last.focus()
-    page.wait_for_timeout(300)
-    box = page.locator('#projects .card').last.bounding_box()
-    assert box['x'] >= 0 and box['x'] + box['width'] <= 1440, box
-    assert page.evaluate('document.querySelector("#projects .pin").scrollLeft') == 0
-
-    # Publication preview swaps on hover.
-    page.locator('.paper-list li').nth(4).hover()
-    assert 'micro-uav' in page.locator('.preview img').get_attribute('src')
-
-    # Every research clip has a working Play/Pause toggle.
-    assert page.locator('.video-toggle').count() == 3
-    for btn in page.locator('.video-toggle').all():
-        vid = btn.get_attribute('aria-controls')
-        btn.focus()
-        page.wait_for_timeout(300)
-        was = page.evaluate(f'document.getElementById("{vid}").paused')
-        page.keyboard.press('Enter')
-        page.wait_for_function(f'document.getElementById("{vid}").paused === {str(not was).lower()}')
-        page.keyboard.press('Enter')
-        page.wait_for_function(f'document.getElementById("{vid}").paused === {str(was).lower()}')
-        page.wait_for_timeout(200)
-        assert btn.get_attribute('aria-pressed') == str(not was).lower(), vid
-
-    # All images load.
-    page.evaluate('scrollTo(0, document.body.scrollHeight)')
-    page.evaluate('document.querySelectorAll("img").forEach(i => i.loading = "eager")')
-    page.wait_for_timeout(800)
-    broken = page.evaluate('[...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src)')
-    assert not broken, broken
+def test(browser, url):
+    errors = []
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.set_default_timeout(7000)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+    page.goto(url, wait_until="domcontentloaded")
+    page.wait_for_selector("#robot.ready")
+    page.wait_for_timeout(950)
+    canvas = page.locator("canvas")
+    initial = canvas.screenshot()
+    canvas.hover()
+    page.wait_for_function("document.querySelector('.loupe').getBoundingClientRect().width > 80")
+    page.locator("[data-mode=explode]").click()
+    page.wait_for_timeout(850)
+    parts = canvas.screenshot()
+    assert parts != initial
+    page.locator("[data-mode=points]").click()
+    page.wait_for_timeout(950)
+    assert canvas.screenshot() not in (initial, parts)
+    page.locator(".reset").click()
+    page.locator(".viewer").press("ArrowLeft")
+    page.wait_for_function("document.querySelector('.turn').textContent.includes('Rotation')")
+    page.locator(".viewer").press("Home")
+    page.wait_for_function("document.querySelector('.turn').textContent.includes('Drag')")
+    page.locator(".film a").first.click()
+    page.wait_for_function("!document.querySelector('video').paused && document.querySelector('video').currentTime > .1")
+    page.wait_for_timeout(550)
+    page.locator("#research .play").click()
+    assert page.locator("#research video").evaluate("v => v.paused")
+    page.locator("#research input").press("End")
+    page.locator("#research input").press("Home")
+    page.locator("#research .figure").first.click()
+    page.wait_for_function("document.querySelector('dialog[open] img')?.naturalWidth >= 1200")
+    page.keyboard.press("Escape")
+    assert not page.locator("dialog").is_visible()
+    before = page.locator("#research").bounding_box()
+    page.mouse.wheel(0, 530)
+    page.wait_for_timeout(400)
+    after = page.locator("#research").bounding_box()
+    assert after["x"] < before["x"] - 400 and abs(after["y"] - before["y"]) < 2
+    page.locator(".research .next").click()
+    page.wait_for_timeout(900)
+    assert abs(page.locator("#robust").bounding_box()["x"] - before["x"]) < 4
+    dial = page.locator(".research .ruler input")
+    dial.press("ArrowRight")
+    page.wait_for_function("document.querySelector('.research output').value === '04 / 04'")
+    assert abs(page.locator("#rpx").bounding_box()["x"] - before["x"]) < 4
+    page.locator(".bar a[href='#papers']").click()
+    page.wait_for_timeout(900)
+    page.locator(".paper-list li").last.hover()
+    assert "auraseg" in page.locator(".preview img").get_attribute("src")
+    page.locator(".preview").click()
+    assert "auraseg" in page.locator("dialog img").get_attribute("src")
+    page.keyboard.press("Escape")
+    page.locator(".bar a[href='#projects']").click()
+    page.wait_for_timeout(900)
+    page.locator("#moto").press("ArrowRight")
+    assert page.locator("#exo").evaluate("n => document.activeElement===n")
+    page.locator(".bar a[href='#about']").click()
+    page.wait_for_timeout(900)
+    page.locator(".timeline a[href='#rpx']").click()
+    page.wait_for_timeout(1300)
+    assert abs(page.locator("#rpx").bounding_box()["x"] - before["x"]) < 4
+    assert page.locator(".paper-list li").count() == 6
+    assert not page.evaluate("""() => [...document.links].filter(a=>a.hash && a.getAttribute('href').startsWith('#') && !document.getElementById(a.hash.slice(1))).length""")
+    assert page.request.get(url+"cv_4.pdf").body().startswith(b"%PDF")
+    for w,h in [(1920,1080), (1440,900), (1366,768), (1280,720), (1024,768),
+                (768,1024), (390,844), (320,568)]:
+        page.set_viewport_size({"width":w,"height":h})
+        page.wait_for_timeout(120)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
+        assert page.locator(".is-pinned").count() == (2 if w > 900 else 0), w
+    page.locator(".bar a[href='#research']").click()
+    page.wait_for_timeout(850)
+    page.locator(".research .next").click()
+    page.wait_for_function("document.querySelector('.research .port').scrollLeft>200")
     assert not errors, errors
-    assert not failed, failed
     page.close()
 
-    # Every viewport: no page-level horizontal overflow, content reachable.
-    for w, h in VIEWPORTS:
-        pg = browser.new_page(viewport={'width': w, 'height': h})
-        pg.goto(BASE, wait_until='networkidle')
-        assert pg.evaluate('document.documentElement.scrollWidth') <= w, (w, h)
-        if w < 900:
-            assert not pg.evaluate('document.documentElement.classList.contains("pinned")')
-            pg.locator('#projects .pin').evaluate('el => el.scrollBy(400, 0)')
-            pg.wait_for_timeout(200)
-            assert pg.locator('#projects .pin').evaluate('el => el.scrollLeft') > 0, 'projects swipe on small screens'
-        pg.close()
+    for options in ({"reduced_motion":"reduce"}, {"java_script_enabled":False}):
+        page = browser.new_page(**options)
+        page.goto(url, wait_until="load")
+        assert page.locator(".is-pinned").count() == 0
+        assert page.locator(".paper-list li").count() == 6
+        assert page.locator(".research .port").evaluate("el=>el.scrollWidth>el.clientWidth")
+        assert page.locator("video").first.evaluate("v=>v.paused")
+        if not options.get("java_script_enabled", True):
+            assert page.locator(".poster").is_visible()
+        page.close()
+    page = browser.new_page()
+    page.route("**/surface.gz",lambda route: route.abort())
+    page.goto(url,wait_until="load")
+    assert page.locator(".poster").is_visible()
+    assert not page.locator(".tools").is_visible()
+    page.close()
 
-    # JavaScript disabled: tracks fall back to swipeable rows, all content present.
-    ctx = browser.new_context(java_script_enabled=False, viewport={'width': 1280, 'height': 800})
-    pg = ctx.new_page()
-    pg.goto(BASE)
-    assert pg.locator('.panel').count() >= 10
-    assert pg.locator('#top .pin').evaluate('el => getComputedStyle(el).overflowX') == 'auto'
-    ctx.close()
 
-    browser.close()
-print('All portfolio checks passed.')
+if __name__ == "__main__":
+    with serve() as url, sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.getenv("CHROME_PATH"),
+            args=["--disable-gpu", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+        test(browser,url)
+        browser.close()
+        print("Portfolio interaction and layout checks passed.")
