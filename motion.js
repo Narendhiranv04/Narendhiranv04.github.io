@@ -7,106 +7,114 @@ const orbit = (() => {
   const ease = "cubic-bezier(.24,.72,.2,1)";
   const clamp = (x) => Math.max(0, Math.min(x, 1));
   const tau = Math.PI * 2;
-  const tile = $(".t-name"),
+  // Project a twisting bundle of closed curves behind the actual Panda mesh.
+  // Use the same clock for the strands and their travelling points of light.
+  const tile = $(".t-research"),
     field = $(".flow"),
     ctx = field.getContext("2d");
-  let wave = 10,
-    w = 0,
+  let w = 0,
     h = 0,
     time = 0,
     raf,
     visible = false,
     last = 0,
-    faded = false;
-  const cursor = { x: 0.55, y: 0.5, weight: 0, goal: 0 };
-
-  // Draw neighbouring curves through a travelling series of waypoints.
-  // A soft constraint pulls the bundle towards the pointer.
-  function trajectory(u, lane) {
-    const bend = Math.sin(u * 8.7 - time * 0.58 + lane * 0.95);
-    const fold = Math.cos(5.7 * u + time * 0.26 - lane * 1.1);
-    const ripple = Math.sin(16 * u + lane * 2 + time * 0.38);
-    const radius = Math.abs(cursor.x - u);
-    const echo =
-      Math.sin(43 * radius - wave * 7 + lane * 1.8) *
-      Math.exp(-60 * (radius - wave * 0.46) ** 2 - 1.55 * wave);
-    const strength = cursor.weight * Math.exp(-32 * (cursor.x - u) ** 2);
-    return (
-      h *
-      (0.5 +
-        0.23 * echo +
-        0.225 * bend +
-        0.101 * fold +
-        0.084 * ripple +
-        0.09 * lane +
-        strength *
-          ((cursor.y - 0.5) * 0.6 -
-            0.2 * bend +
-            0.09 * Math.sin(7 * lane + time * 2)))
-    );
-  }
+    faded = false,
+    flight = 0;
+  const cursor = { x: 0, y: 0, tx: 0, ty: 0 };
   function renderField(ms) {
-    raf = null;
+    raf = 0;
     if (!visible || faded || document.hidden || !h) return;
-    const dt = Math.min(0.075, Math.max(0, (ms - last) / 1000));
+    const dt = Math.min(0.084, Math.max(0, (ms - last) / 1000));
     if (dt < 0.027 && !reduced.matches) {
       wake();
       return;
     }
     last = ms;
-    if (!reduced.matches) {
-      time += dt;
-      wave += dt;
-    }
-    cursor.weight += (cursor.goal - cursor.weight) * (1 - Math.exp(-dt * 9));
-    const lines = 23;
+    if (!reduced.matches) time += dt;
+    for (const key of ["x", "y"])
+      cursor[key] +=
+        (cursor["t" + key] - cursor[key]) * (1 - Math.exp(-dt * 4));
+    const t = reduced.matches ? 0 : time;
+    const r = Math.min(w, h * 1.22);
     ctx.clearRect(0, 0, w, h);
-    ctx.lineWidth = 0.78;
+    ctx.save();
+    ctx.translate(w * (0.53 + 0.024 * cursor.x), h * (0.47 + 0.015 * cursor.y));
+    ctx.rotate(-0.29 + 0.04 * Math.sin(t * 0.47) - flight * 0.82);
+    const zoom = 1 + flight * flight * 6;
+    ctx.scale(zoom, zoom);
+    const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.51);
+    halo.addColorStop(0, "#79896e35");
+    halo.addColorStop(0.56, "#576a4821");
+    halo.addColorStop(1, "#34402900");
+    ctx.fillStyle = halo;
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+    const lines = 42;
+    const hue = ctx.createLinearGradient(-r * 0.42, 0, r * 0.4, 0);
+    hue.addColorStop(0, "#d2ff82");
+    hue.addColorStop(0.42, "#a8e152");
+    hue.addColorStop(1, "#c2acff");
+    const phase = 0.41 * t + cursor.x * 0.7;
+    const drawIn = reduced.matches ? 1 : clamp(0.18 + t * 0.54);
     for (let k = 0; k < lines; k++) {
-      const lane = (k / (lines - 1)) * 2 - 1;
-      ctx.beginPath();
-      for (let i = 0; i <= 92; i++)
-        ctx.lineTo((w * i) / 92, trajectory(i / 92, lane));
-      ctx.strokeStyle =
-        k === 7 || k === 17 ? "#cdfc76a3" : k % 4 ? "#d5ff9b42" : "#c9beff6b";
-      ctx.stroke();
-      if (k % 4 === 1) {
-        const u = (time * (0.082 + 0.003 * k) + 0.181 * k) % 1;
-        const x = w * u,
-          y = trajectory(u, lane);
-        ctx.fillStyle = k === 17 ? "#fbffdd" : "#c8ff65";
-        ctx.beginPath();
-        ctx.arc(x, y, k === 17 ? 2.8 : 1.7, 0, tau);
-        ctx.fill();
+      const u = k / (lines - 1),
+        lane = u - 0.5;
+      const pitch =
+        0.44 + 0.21 * Math.sin(phase * 0.76 + u * 3.8) + 0.14 * cursor.y;
+      const sweep = lane * 0.89 + 0.1 * Math.sin(phase + u * 2);
+      const cp = Math.cos(pitch),
+        sp = Math.sin(pitch),
+        cs = Math.cos(sweep),
+        sn = Math.sin(sweep);
+      function point(a) {
+        const radial =
+          0.413 + 0.047 * Math.cos(3 * a + phase + lane * 1.4) + 0.044 * lane;
+        const x = radial * Math.cos(a),
+          dy = radial * Math.sin(a);
+        const z = 0.11 * Math.sin(2 * a + u * 2.6 + phase * 0.7) + lane * 0.125;
+        const y = dy * cp - z * sp;
+        const projection = r / (1.1 + (dy * sp + z * cp) * 0.52);
+        return [projection * (x * cs - y * sn), projection * (x * sn + y * cs)];
       }
+      const bold = k === 5 || k === 34 || k === 21;
+      ctx.beginPath();
+      const start = 2.4 + u * 1.3;
+      for (let i = 0; i <= 144 * drawIn; i++)
+        ctx.lineTo(...point(start + (i * tau) / 144));
+      if (drawIn === 1) ctx.closePath();
+      ctx.lineWidth = bold ? 1.05 : 0.72;
+      ctx.strokeStyle = hue;
+      ctx.globalAlpha =
+        (bold ? 0.84 : 0.16 + 0.13 * Math.cos(lane * 5) ** 2) * drawIn;
+      ctx.stroke();
+      if (k % 4 !== 1 || drawIn < 0.98) continue;
+      const [px, py] = point(t * (0.26 + 0.042 * u) + k * 2.3);
+      ctx.fillStyle = px > r * 0.16 ? "#ddcbff" : "#d2ff7b";
+      ctx.globalAlpha = 0.16;
+      ctx.beginPath();
+      ctx.arc(px, py, bold ? 8 : 4, 0, tau);
+      ctx.fill();
+      ctx.globalAlpha = 0.99;
+      ctx.beginPath();
+      ctx.arc(px, py, bold ? 3 : 1.7, 0, tau);
+      ctx.fill();
     }
+    ctx.restore();
     if (!reduced.matches) wake();
   }
   function wake() {
-    if (!raf && visible && !document.hidden)
+    if (!raf && visible && !document.hidden && !faded)
       raf = requestAnimationFrame(renderField);
   }
   function fit() {
-    const label = $(".byline"),
-      name = $(".name");
-    const start = label.offsetTop + label.offsetHeight;
     w = tile.clientWidth;
-    h = Math.max(0, name.offsetTop - start - 5);
-    field.hidden = h < 22;
-    if (field.hidden) {
-      h = 0;
-      return;
-    }
-    const scale = Math.min(devicePixelRatio, 2);
+    h = tile.clientHeight;
+    const scale = Math.min(devicePixelRatio, 1.6);
     field.width = w * scale;
     field.height = h * scale;
-    field.style.top = start + "px";
-    field.style.height = h + "px";
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     wake();
   }
   new ResizeObserver(fit).observe(tile);
-  new ResizeObserver(fit).observe($(".name"));
   new IntersectionObserver((entries) => {
     visible = entries.at(-1).isIntersecting;
     wake();
@@ -115,21 +123,13 @@ const orbit = (() => {
   reduced.addEventListener("change", wake);
   tile.addEventListener("pointermove", (e) => {
     if (!fine.matches || reduced.matches) return;
-    const b = field.getBoundingClientRect();
-    if (!b.width) return;
-    cursor.x = clamp((e.clientX - b.left) / b.width);
-    cursor.y = clamp((e.clientY - b.top) / b.height);
-    if (!cursor.goal) wave = 0;
-    cursor.goal = 1;
-  });
-  tile.addEventListener("pointerdown", (e) => {
-    if (reduced.matches || e.target.closest("a")) return;
     const r = tile.getBoundingClientRect();
-    cursor.x = clamp((e.clientX - r.left) / r.width);
-    wave = 0;
-    resonance.cue("study", Math.round(cursor.x * 6));
+    cursor.tx = 2 * clamp((e.clientX - r.left) / r.width) - 1;
+    cursor.ty = 2 * clamp((e.clientY - r.top) / r.height) - 1;
   });
-  tile.addEventListener("pointerleave", () => (cursor.goal = 0));
+  tile.addEventListener("pointerleave", () => {
+    cursor.tx = cursor.ty = 0;
+  });
 
   const mark = $(".bar-name .star");
   const symbols = all(".bar nav a");
@@ -171,6 +171,13 @@ const orbit = (() => {
     lifts.forEach((item, k) => {
       item.classList.toggle("shown", i === k);
     });
+    const link = links[i].getBoundingClientRect();
+    const stage = $(".hero").getBoundingClientRect();
+    const x = link.left - stage.left + link.width / 2;
+    stack.style.setProperty(
+      "--preview-x",
+      Math.min(stage.width - stack.offsetWidth * 0.53, x) + "px",
+    );
     stack.classList.add("open");
     stack.style.setProperty("--angle", (i % 2 ? 6 : -7) + "deg");
     folder.classList.add("inspecting");
@@ -304,7 +311,10 @@ const orbit = (() => {
 
   const ticks = all(".study-links a");
   function scroll(progress, index, q, pinned) {
-    const hidden = q > 0.45;
+    boundaries();
+    flight = q;
+    field.style.opacity = clamp(1 - q * 2.6);
+    const hidden = q > 0.4;
     if (hidden !== faded) {
       faded = hidden;
       if (!faded) wake();
@@ -721,5 +731,179 @@ const orbit = (() => {
   entrance.observe($(".paper-list"));
   entrance.observe($(".club"));
 
-  return { scroll, fit, hidePhoto, aperture };
+  // Variable-depth pleats open as each new vertical section rises. Their
+  // phase depends only on the position of the edge, including in reverse.
+  const hinges = [
+    [$("#papers"), "#233a2d", "#bafa54"],
+    [$("#projects"), "#0c0e0d", "#c5b5ff"],
+    [$("#about"), "#f5f5ee", "#bafa54"],
+  ].map(([section, base, accent]) => {
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 1200 120");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    svg.classList.add("pleats");
+    section.prepend(svg);
+    const strips = [];
+    for (let k = 0; k < 5; k++) {
+      const path = document.createElementNS(svgNS, "path");
+      path.setAttribute("fill", k === 0 ? accent : base);
+      path.setAttribute("stroke", k === 0 ? accent : k === 4 ? base : accent);
+      path.setAttribute("stroke-width", 0.85);
+      svg.append(path);
+      strips.push(path);
+    }
+    return { section, svg, strips };
+  });
+  function boundaries() {
+    for (const { section, svg, strips } of hinges) {
+      const t = 1 - section.getBoundingClientRect().top / innerHeight;
+      const draw = t > 0 && t < 1 && !reduced.matches;
+      if (!draw) {
+        if (svg.style.display !== "none") svg.style.display = "none";
+        continue;
+      }
+      svg.style.display = "";
+      const height = Math.sin(Math.PI * t) ** 2;
+      strips.forEach((path, k) => {
+        const d = ["M0 122"];
+        for (let i = 0; i < 48; i++) {
+          const x = 25 * i;
+          const p = t * 5.7 - i * 0.138 + k * 0.14;
+          const wave =
+            0.58 + 0.25 * Math.sin(p) + 0.16 * Math.sin(p * 2.1 + k * 0.34);
+          const y = 120 - height * wave * (113 - 16 * k);
+          d.push("L", x, y, "l", 25, 3 * height);
+        }
+        d.push("L1200 122Z");
+        path.setAttribute("d", d.join(" "));
+      });
+    }
+  }
+
+  // A contact sheet of real destinations. Reuse the poster frames, project
+  // drawings and link text, keeping the index in sync with the work itself.
+  const indexDialog = $(".atlas");
+  const toggle = $(".atlas-toggle");
+  const atlas = $(".atlas-grid");
+  function entry(id, label, art) {
+    const link = document.createElement("a");
+    link.href = "#" + id;
+    const visual = document.createElement("span");
+    visual.className = "atlas-print";
+    visual.setAttribute("aria-hidden", "true");
+    if (typeof art === "string") {
+      const img = new Image();
+      img.alt = "";
+      img.src = art;
+      visual.append(img);
+    } else {
+      const drawing = art.cloneNode(true);
+      $("defs", drawing)?.remove();
+      visual.append(drawing);
+    }
+    const text = document.createElement("b");
+    text.textContent = label;
+    link.append(visual, text);
+    atlas.append(link);
+  }
+  for (const work of all(".work")) {
+    entry(
+      work.id,
+      $("h2", work).getAttribute("aria-label"),
+      $("video", work)?.poster || $(".cinema img", work).src,
+    );
+  }
+  entry("papers", "Papers", $(".preview img").src);
+  for (const card of all(".card")) {
+    entry(
+      card.id,
+      $(".card-title", card).textContent,
+      $(".card-media img", card)?.src || $(".card-media svg", card),
+    );
+  }
+  entry("club", "Outside the lab", $(".club-row img").src);
+  entry("about", "About", $(".t-img img").src);
+  const frames = all(".atlas-grid a");
+  function showAtlas() {
+    resonance.cue("open");
+    indexDialog.showModal();
+    indexDialog.scrollTop = 0;
+    if (reduced.matches) return;
+    const first = toggle.getBoundingClientRect();
+    frames.forEach((link, i) => {
+      const b = link.getBoundingClientRect();
+      const dx = first.x - b.x - b.width / 2;
+      const dy = first.y - b.y - b.height / 2;
+      link.animate(
+        [
+          {
+            transform: `translate(${dx}px,${dy}px) scale(.15) rotate(-18deg)`,
+            opacity: 0,
+          },
+          { opacity: 1, offset: 0.55 },
+          { transform: "none", opacity: 1 },
+        ],
+        {
+          duration: 820,
+          delay: Math.min(330, Math.hypot(dx, dy) * 0.23),
+          easing: ease,
+          fill: "backwards",
+        },
+      );
+    });
+  }
+  toggle.onclick = showAtlas;
+  $(".atlas-close").onclick = () => indexDialog.close();
+  indexDialog.addEventListener("close", () => resonance.cue("close"));
+  indexDialog.addEventListener("click", (e) => {
+    if (e.target === indexDialog || e.target.closest("a")) indexDialog.close();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.key.toLowerCase() !== "k" ||
+      !(e.metaKey || e.ctrlKey) ||
+      e.altKey ||
+      e.shiftKey ||
+      $("dialog:not(.atlas)").open
+    )
+      return;
+    e.preventDefault();
+    if (indexDialog.open) indexDialog.close();
+    else showAtlas();
+  });
+
+  // The project scale compresses on either side of the moving thumb.
+  const ruler = $(".dial"),
+    marks = Array.from({ length: 49 }, (_, k) => {
+      const tick = document.createElement("i");
+      tick.setAttribute("aria-hidden", "true");
+      tick.style.left = (k / 48) * 100 + "%";
+      ruler.append(tick);
+      return tick;
+    });
+  let lastRatio = -1;
+  function dial(ratio) {
+    if (ratio === lastRatio) return;
+    lastRatio = ratio;
+    marks.forEach((mark, i) => {
+      const distance = ratio * 48 - i;
+      const strength = reduced.matches ? 0 : Math.exp(-0.088 * distance ** 2);
+      mark.style.transform = `translateX(${-1.5 * distance * strength}px) scaleY(${1 + 1.4 * strength})`;
+      mark.style.opacity = 0.4 + 0.6 * strength;
+      mark.style.background = i <= ratio * 48 ? "var(--lilac)" : "currentColor";
+    });
+  }
+
+  // Let the timeline recall the work from each stop, without duplicating
+  // project links or SVG identifiers.
+  const memories = [10, 4, 6, 5, 3, 0];
+  all("li", route).forEach((li, i) => {
+    const thumb = $(".atlas-print", frames[memories[i]]).cloneNode(true);
+    thumb.classList.add("memory");
+    if (i === 1) $("img", thumb).src = indexRows[5].dataset.thumb;
+    li.append(thumb);
+    li.addEventListener("pointerenter", () => resonance.cue("study", i));
+  });
+  return { scroll, fit, hidePhoto, aperture, dial };
 })();

@@ -16,3 +16,5 @@ Retrieved December 9, 2026. Project assets are used in the author's own portfoli
 The original six-tile grid, condensed Archivo lettering, links and research materials come from the owner's existing portfolio at commit 1f35cb2. See [research figures and clips](../figures/SOURCES.md) and [robot geometry and renderer](../panda/NOTICE.md).
 
 The signature strokes, portrait and folder photos come from the owner's repository. The arm animation, shaders, star motif, folder and type treatment are custom to this branch. The Moto and gait illustrations adapt the original SVG drawings on the owner's Blueprint branch.
+
+The three `*-frames.jpg` contact sheets sample 24 frames of their corresponding local demo videos for scrubbing. Each cell is 192 × 108 pixels.

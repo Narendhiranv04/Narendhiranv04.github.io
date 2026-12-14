@@ -85,6 +85,26 @@
       </nav>
       <div class="utilities">
         <button
+          class="atlas-toggle"
+          aria-label="Visual index"
+          title="Visual index (Ctrl or ⌘ K)"
+          aria-haspopup="dialog"
+          aria-controls="atlas"
+        >
+          <svg
+            viewBox="0 0 22 22"
+            width="18"
+            aria-hidden="true"
+            fill="currentColor"
+          >
+            <rect width="9" height="9" rx="1.7" />
+            <rect width="9" height="9" x="13" rx="1.7" />
+            <rect width="9" height="9" y="13" rx="1.7" />
+            <rect width="9" height="9" x="13" y="13" rx="1.7" />
+          </svg>
+          <span>Index</span>
+        </button>
+        <button
           class="sound"
           aria-label="Interface sounds"
           aria-pressed="false"
@@ -118,14 +138,18 @@
                   </p>
                   <span class="signature" aria-hidden="true"></span>
                 </div>
-                <canvas class="flow" aria-hidden="true"></canvas>
+
                 <h1 class="name" aria-label="Narendhiran Vijayakumar">
                   <span class="line">Narendhiran</span>
                   <span class="line">Vijayakumar</span>
                 </h1>
               </div>
 
-              <a class="tile t-about" href="#about">
+              <a
+                class="tile t-about"
+                href="#about"
+                aria-label="About Narendhiran"
+              >
                 <span class="t-img"
                   ><img
                     src="./assets/images/portrait.webp"
@@ -196,6 +220,7 @@
               </div>
 
               <a class="tile t-research" href="#research">
+                <canvas class="flow" aria-hidden="true"></canvas>
                 <span class="stage" aria-hidden="true"
                   ><img src="./assets/panda/panda.webp" alt=""
                 /></span>
@@ -217,6 +242,26 @@
                 >
               </a>
 
+              <button
+                class="inspect"
+                aria-pressed="false"
+                aria-label="Exploded view of the Panda arm"
+                hidden
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="19"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <path d="M2 8 12 3 22 8 12 13Z" />
+                  <path d="m2 12 10 5 10-5" />
+                  <path d="m2 16 10 5 10-5" />
+                </svg>
+                <span>Explode</span>
+              </button>
               <a class="tile t-projects" href="#projects">
                 <span class="folder" aria-hidden="true">
                   <span class="back"></span>
@@ -264,13 +309,7 @@
                       /></svg
                   ></span>
                 </span>
-                <span class="peek" aria-hidden="true">
-                  <img src="./assets/kinetic/rimor-multi-shelf.jpg" alt="" />
-                  <img src="./assets/kinetic/rpx-poster.webp" alt="" />
-                  <span class="print" data-art="motion-art"></span>
-                  <span class="print" data-art="gait-art"></span>
-                  <img src="./assets/images/auraseg.webp" alt="" /> </span
-                ><span class="t-foot"
+                <span class="t-foot"
                   ><b>Projects</b
                   ><i
                     ><svg
@@ -323,6 +362,13 @@
                   </li>
                 </ul>
               </div>
+              <span class="peek" aria-hidden="true">
+                <img src="./assets/kinetic/rimor-multi-shelf.jpg" alt="" />
+                <img src="./assets/kinetic/rpx-poster.webp" alt="" />
+                <span class="print" data-art="motion-art"></span>
+                <span class="print" data-art="gait-art"></span>
+                <img src="./assets/images/auraseg.webp" alt="" />
+              </span>
             </nav>
 
             <div class="reel">
@@ -360,6 +406,15 @@
                       aria-label="Seek demo"
                     /><button class="full" aria-label="Fullscreen">⛶</button>
                   </div>
+                </div>
+                <div class="filmstrip" hidden aria-hidden="true">
+                  <img
+                    src="./assets/kinetic/rimor-multi-shelf-frames.jpg"
+                    alt=""
+                    loading="lazy"
+                  />
+                  <span class="film-head"></span>
+                  <span class="film-lens"><span></span></span>
                 </div>
                 <div class="work-info">
                   <div>
@@ -426,6 +481,15 @@
                       aria-label="Seek demo"
                     /><button class="full" aria-label="Fullscreen">⛶</button>
                   </div>
+                </div>
+                <div class="filmstrip" hidden aria-hidden="true">
+                  <img
+                    src="./assets/kinetic/grab-living-room-frames.jpg"
+                    alt=""
+                    loading="lazy"
+                  />
+                  <span class="film-head"></span>
+                  <span class="film-lens"><span></span></span>
                 </div>
                 <div class="work-info">
                   <div>
@@ -509,6 +573,15 @@
                       aria-label="Seek demo"
                     /><button class="full" aria-label="Fullscreen">⛶</button>
                   </div>
+                </div>
+                <div class="filmstrip" hidden aria-hidden="true">
+                  <img
+                    src="./assets/kinetic/robust-kitchen-frames.jpg"
+                    alt=""
+                    loading="lazy"
+                  />
+                  <span class="film-head"></span>
+                  <span class="film-lens"><span></span></span>
                 </div>
                 <div class="work-info">
                   <div>
@@ -962,6 +1035,7 @@
 
             <a
               class="panel card"
+              id="uas"
               style="--ar: 1.5"
               href="https://arxiv.org/abs/2510.21648"
               target="_blank"
@@ -990,6 +1064,7 @@
 
             <a
               class="panel card"
+              id="pixelbot"
               style="--ar: 1.667"
               href="https://github.com/Narendhiranv04/Multimodal-Conversational-Image-Recognition-Chatbot"
               target="_blank"
@@ -1020,6 +1095,7 @@
 
             <a
               class="panel card"
+              id="mambo"
               style="--ar: 1.777"
               href="https://drive.google.com/drive/u/1/folders/1aYSyzn0AptxgAfXk2vBQw_lc9TUsJ8UO"
               target="_blank"
@@ -1046,7 +1122,7 @@
               </span>
             </a>
 
-            <div class="panel club">
+            <div class="panel club" id="club">
               <p class="tag">Outside the lab</p>
               <ul class="club-row">
                 <li style="--ar: 0.75">
@@ -1084,13 +1160,14 @@
           </div>
           <div class="project-controls">
             <button aria-label="Previous projects">←</button>
-            <input
-              aria-label="Browse projects"
-              type="range"
-              min="0"
-              max="1000"
-              value="0"
-            />
+            <span class="dial"
+              ><input
+                aria-label="Browse projects"
+                type="range"
+                min="0"
+                max="1000"
+                value="0"
+            /></span>
             <button aria-label="Next projects">→</button>
           </div>
         </div>
@@ -1207,6 +1284,13 @@
         ><button class="close">Close ×</button>
       </div>
       <div class="loupe"><img alt="" /></div>
+    </dialog>
+    <dialog class="atlas" id="atlas" aria-labelledby="atlas-title">
+      <header>
+        <h2 id="atlas-title">Index</h2>
+        <button class="atlas-close" autofocus>Close ×</button>
+      </header>
+      <nav class="atlas-grid" aria-label="Visual index"></nav>
     </dialog>
     <canvas class="shutter" hidden aria-hidden="true"></canvas>
   </body>

@@ -56,6 +56,17 @@ def exercise(browser, url, offline=False):
     assert page.locator(".ch").first.evaluate("c=>c.style.getPropertyValue('--w')")
     page.locator(".t-about").hover()
     page.wait_for_selector(".t-img canvas")
+    page.locator(".inspect").click()
+    page.wait_for_function("document.querySelector('.guides').style.opacity==='1'")
+    assert page.locator(".guides line").count() == 10
+    assert page.locator(".inspect").get_attribute("aria-pressed") == "true"
+    page.locator(".inspect").click()
+    page.wait_for_function("document.querySelector('.guides').style.opacity==='0'")
+    page.keyboard.press("Control+k")
+    page.wait_for_selector(".atlas[open]")
+    assert page.locator(".atlas-grid a").count() == 12
+    page.keyboard.press("Escape")
+    page.wait_for_selector(".atlas", state="hidden")
     arm = page.locator(".stage canvas")
     before = arm.screenshot()
     arm.hover()
@@ -69,6 +80,14 @@ def exercise(browser, url, offline=False):
     page.wait_for_timeout(500)
     page.locator("#research .video-toggle").click()
     assert page.locator("#research video").evaluate("v=>v.paused")
+    strip = page.locator("#research .filmstrip")
+    strip.hover()
+    page.wait_for_function("getComputedStyle(document.querySelector('.film-lens')).opacity === '1'")
+    strip.click()
+    page.wait_for_function("""()=> {
+        const v=document.querySelector('#rimor-video');
+        return v.paused && Math.abs(v.currentTime/v.duration-.5)<.02
+    }""")
     page.locator("#research .work-fig").click()
     page.wait_for_function("document.querySelector('dialog[open] img')?.naturalWidth >= 1200")
     page.locator(".zoom").click()
@@ -80,7 +99,9 @@ def exercise(browser, url, offline=False):
     page.wait_for_function("Math.abs(document.querySelector('#grab').getBoundingClientRect().x-26)<3")
     page.mouse.wheel(0, 145)
     page.wait_for_function("Math.abs(document.querySelector('#robust').getBoundingClientRect().x-26)<3")
-    page.locator(".bar a[href='#papers']").click()
+    page.locator(".atlas-toggle").click()
+    page.locator(".atlas a[href='#papers']").click()
+    page.wait_for_selector(".atlas",state="hidden")
     page.wait_for_function("document.querySelector('.shutter').hidden")
     page.wait_for_timeout(1540)
     page.locator(".paper-list li").last.hover()
@@ -231,6 +252,7 @@ def layouts(browser, url):
     page.route("**/surface.gz", lambda route: route.abort())
     page.goto(url, wait_until="load")
     assert page.locator(".stage img").is_visible()
+    assert page.locator(".inspect").is_hidden()
     page.close()
 
 
@@ -247,4 +269,4 @@ if __name__ == "__main__":
             layouts(browser, url)
             gestures(browser,url)
         browser.close()
-        print("Resonance portfolio checks passed.")
+        print("Parallax portfolio checks passed.")

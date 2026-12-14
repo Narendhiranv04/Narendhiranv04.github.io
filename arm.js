@@ -80,7 +80,9 @@ void main(){
  float dark=step(.58,colorIndex);
  vec3 shell=mix(vec3(.018,.021,.024)+vec3(.065,.072,.082)*diffuse,
    mix(vec3(.13,.14,.152),vec3(.99,.99,.99),diffuse),dark);
- vec3 color=(shell+reflection*mix(.85,.64,dark)+fresnel*.32)*shadow;
+ vec3 rim=mix(vec3(.69,.55,1.),vec3(.81,1.,.38),smoothstep(-.65,.65,-n.x));
+ vec3 color=(shell*.96+reflection*mix(.85,.68,dark)+fresnel*rim*.63)*shadow;
+ color+=rim*pow(1.-abs(n.z),5.)*.32;
  float ground=max(0.,-n.y-.14);
  color+=vec3(.26,.34,.04)*ground*(.2+.8*shadow)*(.42+.58*dark);
  color+=vec3(.014)*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.067,.0058))))-.5);
@@ -199,7 +201,7 @@ function makeFloor() {
       float r=length(delta);
       vec2 p=(fract(v*10.+.5)-.5);
       float pix=max(.0001,fwidth(r));
-      float field=(1.-smoothstep(.008,.025,length(p)))*.27*smoothstep(-.85,.3,v.y);
+      float field=(1.-smoothstep(.005,.022,length(p)))*.58*smoothstep(-.85,.3,v.y)*(1.-smoothstep(.32,.78,length(v-vec2(.36,0.))));
       float ring=(1.-smoothstep(.0004,.0006+pix,abs(r-.107)))*.42;
       float ticks=(1.-smoothstep(.004,.006,abs(r-.126)))*step(.92,cos(atan(delta.y,delta.x)*48.))*.44;
       float echo=0.;
@@ -208,7 +210,7 @@ function makeFloor() {
         float dist=abs(r-.112-.51*phase);
         echo+=smoothstep(.0,.06,phase)*(1.-phase)*(1.-smoothstep(.0004,.001+pix,dist));
       }
-      gl_FragColor=vec4(.105,.16,.055,max(max(field,ring+ticks),echo*.6)*fade);
+      gl_FragColor=vec4(.78,1.,.43,max(max(field*.78,ring+ticks),echo*.65)*fade);
     }`,
     }),
   );
@@ -244,7 +246,8 @@ export async function mount(host, cue) {
     fragmentShader,
     uniforms: { joints: { value: centers }, scan: { value: -1 } },
   });
-  const joints = {};
+  const joints = {},
+    parts = [];
   for (const { pos, quat, name, parent, geometry } of spec) {
     const socket = new T.Group(),
       axis = new T.Group();
@@ -252,7 +255,9 @@ export async function mount(host, cue) {
     socket.quaternion.set(quat[1], quat[2], quat[3], quat[0]).normalize();
     (joints[parent] || scene).add(socket);
     socket.add(axis);
-    axis.add(new T.Mesh(geometry, material));
+    const part = new T.Mesh(geometry, material);
+    axis.add(part);
+    parts.push(part);
     joints[name] = axis;
   }
   const cube = makeToken(),
@@ -284,7 +289,80 @@ export async function mount(host, cue) {
     age = 0,
     ready = false;
   const still = matchMedia("(prefers-reduced-motion:reduce)");
-  const input = { x: 0, y: 0, scroll: 0, hover: 0 };
+  // Separate the visual meshes in world space. Leave all the joint
+  // assemblies intact, so inverse kinematics still drives the open view.
+  const spread = [
+    [-0.2, 0, -0.18],
+    [-0.2, 0, 0],
+    [-0.12, 0, 0.13],
+    [0, 0, 0.24],
+    [0.16, 0, 0.24],
+    [0.31, 0, 0.16],
+    [0.4, 0, 0.05],
+    [0.4, 0, -0.044],
+    [0.4, 0, -0.138],
+    [0.48, 0, -0.21],
+    [0.32, 0, -0.21],
+  ].map((v) => new T.Vector3(...v));
+  const displacement = parts.map(() => new T.Vector3());
+  const orientation = new T.Quaternion();
+  const button = document.querySelector(".inspect");
+  const svgNS = "http://www.w3.org/2000/svg";
+  const guides = document.createElementNS(svgNS, "svg");
+  guides.classList.add("guides");
+  host.append(guides);
+  const connectors = parts.slice(1).map((part, i) => {
+    const line = document.createElementNS(svgNS, "line");
+    const end = document.createElementNS(svgNS, "circle");
+    end.setAttribute("r", "3");
+    guides.append(line, end);
+    return { line, end, parent: i === 9 ? 8 : i };
+  });
+  const input = { x: 0, y: 0, scroll: 0, hover: 0, spread: 0 };
+  const setSpread = (value) => {
+    input.spread = value;
+    button.setAttribute("aria-pressed", String(!!value));
+    button.querySelector("span").textContent = value ? "Assemble" : "Explode";
+    host.classList.toggle("exploded", !!value);
+    wake();
+  };
+  button.onclick = () => {
+    cue(input.spread ? "close" : "open");
+    setSpread(1 - input.spread);
+  };
+  function disassemble(amount) {
+    parts.forEach((mesh, i) => {
+      const u = T.MathUtils.smoothstep(amount, i * 0.035, 0.6 + i * 0.035);
+      displacement[i].copy(spread[i]).multiplyScalar(u);
+      mesh.parent.getWorldQuaternion(orientation).invert();
+      mesh.position.copy(displacement[i]).applyQuaternion(orientation);
+    });
+  }
+  function guidesAt(amount) {
+    guides.style.opacity = T.MathUtils.smoothstep(amount, 0.13, 0.73);
+    if (amount < 0.13) return;
+    const w = host.clientWidth,
+      h = host.clientHeight;
+    const v = new T.Vector3(),
+      base = new T.Vector3();
+    connectors.forEach(({ line, end, parent }, i) => {
+      const child = parts[i + 1].parent;
+      child.getWorldPosition(base);
+      if (i === 0) base.z = 0.14;
+      if (i === 2 || i === 4)
+        base.lerp(parts[parent].parent.getWorldPosition(v), 0.46);
+      const project = (offset) => {
+        v.copy(base).add(offset).project(camera);
+        return [(0.5 + 0.5 * v.x) * w, (0.5 - 0.5 * v.y) * h];
+      };
+      const [x1, y1] = project(displacement[parent]);
+      const [x2, y2] = project(displacement[i + 1]);
+      for (const [key, value] of Object.entries({ x1, y1, x2, y2 }))
+        line.setAttribute(key, value);
+      end.setAttribute("cx", x2);
+      end.setAttribute("cy", y2);
+    });
+  }
   const state = { ...input };
   const clamp = T.MathUtils.clamp;
   // Solve the two-link shoulder/elbow triangle in the rotating base plane.
@@ -340,12 +418,24 @@ export async function mount(host, cue) {
       const delta = input[key] - state[key];
       if (reduced || Math.abs(delta) < 0.0004) state[key] = input[key];
       else {
-        state[key] += delta * (1 - Math.exp(-dt * 7.6));
+        if (key === "spread")
+          state[key] += Math.sign(delta) * Math.min(Math.abs(delta), dt * 0.68);
+        else state[key] += delta * (1 - Math.exp(-dt * 7.6));
         moving = true;
       }
     }
     const { x, y, scroll, hover } = state;
     const s = T.MathUtils.smoothstep;
+    const separation = state.spread * (1 - s(travel, 0, 0.29));
+    const scaleOut = s(separation, 0, 0.94);
+    if (!reduced && input.spread !== state.spread && separation > 0) {
+      cue("servo", 0.66);
+      if (
+        Math.floor(separation * 10) !==
+        Math.floor((separation - dt * 0.68 * (input.spread ? 1 : -1)) * 10)
+      )
+        cue("tick", Math.floor(separation * 10));
+    }
     const pick = reduced ? 1 : Math.max(s(age, 0.64, 2.15), s(travel, 0, 0.36));
     const open = reduced ? 0 : 1 - s(age, 0.4, 0.65);
     const z =
@@ -379,7 +469,10 @@ export async function mount(host, cue) {
       extent * Math.sin(pan),
       Math.min(z, 0.034 + pick * 2),
     );
-    cube.rotation.z = pan + twist;
+    disassemble(separation);
+    cube.position.x += 0.4 * scaleOut;
+    cube.position.z -= 0.285 * scaleOut;
+    cube.rotation.z = pan + twist + scaleOut * Math.PI;
     shade.position.set(cube.position.x, cube.position.y, 0);
     shade.scale.setScalar(0.72 + cube.position.z * 2.1);
     // Dolly toward the grip. Interpolate the view volume logarithmically
@@ -388,17 +481,20 @@ export async function mount(host, cue) {
     const zoom = s(travel, 0.18, 0.93);
     const show = s(travel, 0.56, 0.81);
     floor.material.uniforms.target.value.copy(cube.position);
-    floor.material.uniforms.fade.value = 1 - lock;
+    floor.material.uniforms.fade.value = (1 - lock) * (1 - scaleOut);
     cube.material.uniforms.reveal.value = filmLoaded ? show : 0;
     cube.material.uniforms.frameRatio.value = screenAspect;
     const startHeight =
-      Math.max(0.833, 1.22 / aspect) * (1 + 0.035 * scroll + 0.05 * hover);
+      Math.max(0.885, 1.119 / aspect) * (1 + 0.035 * scroll + 0.05 * hover);
     const finalHeight = 0.05082 / screenAspect;
-    const height = startHeight * Math.pow(finalHeight / startHeight, zoom);
+    const height =
+      startHeight *
+      (1 + 0.58 * scaleOut) *
+      Math.pow(finalHeight / startHeight, zoom);
     const focus = new T.Vector3(
-      0.415,
+      0.345 + 0.089 * scaleOut,
       0,
-      0.304 + scroll * 0.029 + 0.016 * hover,
+      0.286 + scroll * 0.029 + 0.016 * hover,
     ).lerp(cube.position, lock);
     const sweep = Math.sin(Math.PI * s(travel, 0, 0.72));
     const ang =
@@ -424,9 +520,21 @@ export async function mount(host, cue) {
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
+    guidesAt(separation);
+    const location = cube.position.clone().project(camera);
+    host.style.setProperty("--tool-x", (location.x + 1) * 50 + "%");
+    host.style.setProperty("--tool-y", (1 - location.y) * 50 + "%");
+    host.style.setProperty(
+      "--lock",
+      (1 - s(travel, 0.05, 0.36)) * (1 - scaleOut),
+    );
+    host.dataset.pose = [cube.position.x, cube.position.y, cube.position.z]
+      .map((n, i) => "XYZ"[i] + " " + Math.round(n * 1000))
+      .join("   ");
     if (!ready) {
       ready = true;
       host.classList.add("ready");
+      button.hidden = false;
     }
     if (moving || (!reduced && age < 2.25)) wake();
   }
@@ -450,6 +558,7 @@ export async function mount(host, cue) {
   renderer.domElement.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     host.classList.remove("ready");
+    button.hidden = true;
     ready = false;
   });
   renderer.domElement.addEventListener("webglcontextrestored", wake);
@@ -474,6 +583,7 @@ export async function mount(host, cue) {
       screenAspect === ratio
     )
       return;
+    if (flight > 0.3 && input.spread) setSpread(0);
     input.scroll = progress;
     travel = flight;
     projection = stretch;

@@ -62,6 +62,7 @@
     const frame = $(".cinema");
     box = {
       move: frame.offsetTop - research.offsetTop,
+      pan: -research.offsetLeft,
       sx: frame.offsetWidth / research.offsetWidth,
       sy: frame.offsetHeight / research.offsetHeight,
       ratio: frame.offsetWidth / frame.offsetHeight,
@@ -70,25 +71,27 @@
     update();
   }
   function unfold(q) {
-    const u = step(q, 0.015, 0.52);
+    const u = step(q, 0.04, 0.63);
     hero.style.visibility = q >= 1 ? "hidden" : "";
     hero.style.pointerEvents = q > 0.55 ? "none" : "";
     for (const [i, tile] of tiles.entries()) {
-      const f = step(q, 0.026 * i, 0.41 + 0.036 * i);
+      const f = step(q, 0.014 * i, 0.33 + 0.026 * i);
       const lift = i < 3 ? -1 : 1;
       tile.style.opacity = 1 - step(f, 0.34, 0.96);
       tile.style.transform = f
-        ? `translate3d(${(i + 1) * 3 * f}%,${lift * 24 * f}%,${-390 * f}px) rotateX(${-lift * 65 * f}deg) rotateY(${-30 * f}deg)`
+        ? `translate3d(${-f * (i < 3 ? 39 : 4)}%,${lift * (i < 3 ? 12 : 80) * f}%,${-390 * f}px) rotateX(${-lift * 31 * f}deg) rotateY(${18 * f}deg)`
         : "";
     }
     const sx = lerp(1, box.sx, u),
       sy = lerp(1, box.sy, u);
     research.style.transform = q
-      ? `translateY(${box.move * u}px) scale(${sx},${sy})`
+      ? `translate3d(${box.pan * u}px,${box.move * u}px,0) scale(${sx},${sy})`
       : "";
     for (const label of all(".t-foot,.scroll-tip", research))
       label.style.opacity = 1 - step(q, 0.035, 0.24);
     research.style.opacity = 1 - step(q, arm ? 0.9 : 0.56, 1);
+    hero.style.setProperty("--depart", step(q, 0, 0.47));
+    $(".inspect").style.visibility = q > 0.18 ? "hidden" : "";
     intro = q;
     const pose =
       pinned || still.matches
@@ -109,7 +112,57 @@
     movie: $(".cinema", work),
     info: $(".work-info", work),
     video: $("video", work),
+    strip: $(".filmstrip", work),
   }));
+  // The full film stays in the player. Skimming the contact sheet uses
+  // a single 24-frame atlas and never seeks until the visitor presses.
+  for (const { movie, video, strip } of panels) {
+    if (!strip) continue;
+    const lens = $(".film-lens", strip),
+      source = $("img", strip);
+    lens.prepend(source.cloneNode());
+    const time = $("span", lens);
+    strip.hidden = false;
+    let last = -1;
+    function follow() {
+      const fraction = video.duration ? video.currentTime / video.duration : 0;
+      strip.style.setProperty("--played", fraction * 100 + "%");
+    }
+    function sample(e) {
+      const rect = strip.getBoundingClientRect();
+      const u = clamp((e.clientX - rect.left) / rect.width);
+      const k = Math.min(23, Math.floor(24 * u));
+      const seconds = Math.floor((video.duration || 0) * u);
+      lens.style.setProperty("--seek", u * 100 + "%");
+      lens.style.setProperty("--frame", k);
+      time.textContent =
+        Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+      if (last !== k) resonance.cue("tick", k);
+      last = k;
+      if (strip.hasPointerCapture(e.pointerId)) seekTo(video, u);
+    }
+    strip.onpointerdown = (e) => {
+      if (e.button !== 0) return;
+      strip.setPointerCapture(e.pointerId);
+      sample(e);
+    };
+    strip.onpointermove = sample;
+    strip.onpointerleave = () => {
+      last = -1;
+    };
+    for (const type of ["timeupdate", "seeking", "loadedmetadata"])
+      video.addEventListener(type, follow);
+    new ResizeObserver(() => {
+      strip.style.setProperty(
+        "--below",
+        movie.offsetTop + movie.offsetHeight + "px",
+      );
+      strip.style.setProperty("--room", movie.offsetTop + "px");
+      strip.style.setProperty("--film-width", movie.offsetWidth + "px");
+      strip.classList.toggle("tight", movie.offsetTop < 47);
+    }).observe(movie);
+  }
+
   function update() {
     queued = false;
     const y = scrollY;
@@ -130,20 +183,48 @@
       const d = still.matches
         ? 0
         : Math.max(-1, Math.min(1, i - index)) * (pinned ? 1 : 0.52);
-      const { movie, info, video } = panels[i];
+      const { movie, info, video, strip } = panels[i];
       const visible = !pinned || i !== 0 || q > 0.38;
       node.style.opacity = visible ? "" : "0";
       node.style.pointerEvents = visible ? "" : "none";
-      movie.style.opacity = i === 0 && pinned ? step(q, 0.56, 0.86) : 1;
-      movie.style.transform = d
-        ? "perspective(1700px) rotateY(" +
-          -24 * d +
-          "deg) scale(" +
-          (1 - 0.13 * Math.abs(d)) +
-          ")"
+      // Counter the travel of the outer track so the films share a single
+      // screen. A scanning edge wipes between them in either direction.
+      const offset = pinned
+        ? main.x - (node.offsetLeft - works[0].offsetLeft)
+        : 0;
+      const phase = Math.abs(d);
+      movie.style.opacity =
+        i === 0 && pinned ? step(q, arm ? 0.86 : 0.56, arm ? 0.97 : 0.86) : 1;
+      movie.style.transform = pinned ? `translate3d(${offset}px,0,0)` : "";
+      movie.style.clipPath =
+        pinned && phase > 0.0001
+          ? `inset(0 ${d < 0 ? phase * 100 : 0}% 0 ${d > 0 ? phase * 100 : 0}%)`
+          : "";
+      movie.style.setProperty("--scan-x", (d > 0 ? d : 1 + d) * 100 + "%");
+      movie.style.setProperty(
+        "--scan-alpha",
+        pinned ? step(phase, 0, 0.09) * (1 - step(phase, 0.91, 1)) : 0,
+      );
+      movie.style.setProperty("--magnification", 1 + phase * 0.14);
+      if (strip) {
+        strip.style.transform = pinned
+          ? `translate3d(${offset * 0.92}px,${phase * 14}px,0)`
+          : "";
+        strip.style.opacity = pinned
+          ? step(q, 0.8, 0.99) * (1 - step(phase, 0.06, 0.47))
+          : 1;
+        strip.style.pointerEvents =
+          pinned && (q < 0.93 || phase > 0.45) ? "none" : "";
+      }
+      const lift = (1 - show) * 24 + d * 26;
+      info.style.opacity =
+        (i === 0 ? show : 1) * (pinned ? 1 - step(phase, 0.23, 0.5) : 1);
+      info.style.transform = pinned
+        ? `translate3d(${offset}px,${lift}%,0) perspective(1400px) rotateX(${d * -48}deg) scale(${1 - phase * 0.12})`
         : "";
-      info.style.opacity = i === 0 ? show : 1;
-      info.style.transform = "translateY(" + ((1 - show) * 24 + d * 10) + "%)";
+      if (pinned && (phase > 0.51 || q < 0.46))
+        info.style.pointerEvents = "none";
+      else info.style.pointerEvents = "";
       for (const [j, part] of [...info.children].entries()) {
         const t = pinned
           ? 1 -
@@ -180,6 +261,11 @@
       const x = card.offsetLeft - side.x + card.offsetWidth / 2;
       const d = pinned ? clamp(x / innerWidth, 1.45) - 0.5 : 0;
       const v = pinned ? 1 - step(rise, i * 0.08, 0.8 + i * 0.045) : 0;
+      const pos = pinned ? d : (x - side.pin.scrollLeft) / innerWidth - 0.5;
+      card.style.setProperty(
+        "--drift",
+        still.matches ? 0 : Math.max(-1, Math.min(1, pos)),
+      );
       card.style.transform = pinned
         ? "perspective(1600px) translateY(" +
           (d * d * 8 + v * 30) +
@@ -407,7 +493,7 @@
   // Decaying trackpad tails never queue extra pages.
   function wheel(e) {
     if (!pinned && mobileTrack) stopDolly();
-    if (!pinned || e.ctrlKey || e.metaKey || $("dialog").open || !e.cancelable)
+    if (!pinned || e.ctrlKey || e.metaKey || $("dialog[open]") || !e.cancelable)
       return;
     const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
     const lane = [main, side].find(
@@ -574,6 +660,7 @@
     const offset = pinned ? side.x : side.pin.scrollLeft;
     const ratio = max ? clamp(offset / max) : 0;
     slider.value = Math.round(ratio * 1000);
+    orbit.dial(ratio);
     slider.style.setProperty("--at", ratio * 100 + "%");
     slider.setAttribute("aria-valuetext", Math.round(ratio * 100) + "%");
     previousProject.disabled = ratio < 0.002;
@@ -628,7 +715,7 @@
         !pinned ||
         e.pointerType !== "mouse" ||
         e.button !== 0 ||
-        e.target.closest("button,input,.transport")
+        e.target.closest("button,input,.transport,.filmstrip")
       )
         return;
       suppress = false;
@@ -705,7 +792,7 @@
       e.altKey ||
       e.metaKey ||
       e.ctrlKey ||
-      $("dialog").open
+      $("dialog[open]")
     )
       return;
     const d = e.key === "ArrowLeft" ? -1 : 1;
@@ -738,6 +825,41 @@
 
   // Clips pause when either their study or the window leaves view.
   const clips = new Map();
+  // Some static servers ignore byte ranges. Chrome then reports a zero
+  // seekable interval even when the whole clip is buffered. In that case
+  // switch to a local blob on first seek, coalescing drag events while loading.
+  async function seekTo(video, fraction) {
+    const clip = clips.get(video);
+    clip.fraction = fraction;
+    if (clip.loading) return;
+    if (video.duration && video.seekable.length && video.seekable.end(0) > 0) {
+      video.currentTime = video.duration * fraction;
+      return;
+    }
+    clip.loading = true;
+    try {
+      const response = await fetch(video.currentSrc || $("source", video).src);
+      if (!response.ok) throw new Error("Video unavailable");
+      const blob = await response.blob();
+      const resume = !video.paused;
+      const url = URL.createObjectURL(blob);
+      video.addEventListener(
+        "loadedmetadata",
+        () => {
+          clip.loading = false;
+          video.currentTime = video.duration * clip.fraction;
+          if (resume && clip.inPanel && clip.visible && !document.hidden)
+            video.play().catch(() => {});
+        },
+        { once: true },
+      );
+      video.src = url;
+      video.load();
+    } catch {
+      clip.loading = false;
+      if (video.duration) video.currentTime = video.duration * clip.fraction;
+    }
+  }
   function controlVideo(video, inPanel) {
     const clip = clips.get(video);
     if (!clip) return;
@@ -767,10 +889,7 @@
       if (clip.held) video.pause();
       else video.play().catch(() => {});
     };
-    slider.oninput = () => {
-      if (video.duration)
-        video.currentTime = (video.duration * slider.value) / 1000;
-    };
+    slider.oninput = () => seekTo(video, slider.value / 1000);
     video.ontimeupdate = () => {
       if (video.duration)
         slider.value = (video.currentTime * 1000) / video.duration;
@@ -1027,12 +1146,12 @@
   if (!still.matches && !location.hash) {
     const entrances = [];
     for (const [i, el] of all(".tile").entries()) {
-      const left = [-1, 1, 1, -1, 1, 1][i];
+      const left = i === 3 ? 1 : -1;
       entrances.push(
         el.animate(
           [
             {
-              transform: `perspective(1300px) translate3d(${-left * 22}%,${i > 2 ? -20 : 20}%,-400px) rotateY(${left * 69}deg) rotateX(${i > 2 ? -14 : 14}deg)`,
+              transform: `perspective(1300px) translate3d(${left * 4}%,${i > 3 ? 70 : 5}%,-90px) rotateY(${left * 9}deg)`,
               opacity: 0,
             },
             { opacity: 1, offset: 0.42 },
@@ -1040,7 +1159,7 @@
           ],
           {
             duration: 1470,
-            delay: [0, 115, 215, 69, 162, 289][i],
+            delay: [0, 115, 300, 0, 445, 490][i],
             easing: "cubic-bezier(.25,.72,.18,1)",
             fill: "backwards",
           },
