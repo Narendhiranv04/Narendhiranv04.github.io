@@ -50,6 +50,8 @@ def exercise(browser, url, offline=False):
     assert page.locator(".timeline li").count() == 6
     assert page.evaluate("""[...document.querySelectorAll('a[href^="#"]')].every(a =>
         !a.hash || document.getElementById(a.hash.slice(1)))""")
+    page.locator(".collab a").nth(2).hover()
+    assert page.locator(".peek.open .shown .motion-art").count() == 1
     page.locator(".t-name").hover()
     assert page.locator(".ch").first.evaluate("c=>c.style.getPropertyValue('--w')")
     page.locator(".t-about").hover()
@@ -69,7 +71,10 @@ def exercise(browser, url, offline=False):
     assert page.locator("#research video").evaluate("v=>v.paused")
     page.locator("#research .work-fig").click()
     page.wait_for_function("document.querySelector('dialog[open] img')?.naturalWidth >= 1200")
+    page.locator(".zoom").click()
+    assert page.locator(".loupe").evaluate("el=>el.scrollWidth>el.clientWidth")
     page.keyboard.press("Escape")
+    page.wait_for_selector("dialog", state="hidden")
     page.locator(".next").click()
     page.wait_for_function("document.querySelector('#grab video').currentTime > .1")
     page.wait_for_timeout(600)
@@ -84,9 +89,13 @@ def exercise(browser, url, offline=False):
     page.locator(".preview").click()
     page.wait_for_function("document.querySelector('dialog[open] img')?.naturalWidth >= 1200")
     page.keyboard.press("Escape")
+    page.wait_for_selector("dialog", state="hidden")
     page.locator(".bar a[href='#projects']").click()
     page.wait_for_timeout(1100)
     assert page.locator("#moto").bounding_box()["x"] < 450
+    page.locator(".project-controls button").last.click()
+    page.wait_for_function("Number(document.querySelector('.project-controls input').value)>50")
+    page.wait_for_timeout(650)
     page.locator(".card").last.focus()
     page.wait_for_timeout(380)
     box = page.locator(".card").last.bounding_box()
@@ -94,6 +103,8 @@ def exercise(browser, url, offline=False):
     page.locator(".bar a[href='#about']").click()
     page.wait_for_timeout(1100)
     assert page.locator(".mail").bounding_box()["y"] < 900
+    page.locator(".copy-mail").click()
+    page.wait_for_function("['Copied','Selected'].includes(document.querySelector('.copy-label').textContent)")
     page.locator(".foot a").click()
     page.wait_for_function("scrollY===0")
     page.wait_for_timeout(550)
@@ -122,6 +133,9 @@ def layouts(browser, url):
     page.wait_for_timeout(950)
     page.locator(".next").click()
     page.wait_for_function("document.querySelector('.reel').scrollLeft>200")
+    assert page.locator(".work-info .blurb").evaluate_all(
+        "nodes=>nodes.every(el=>getComputedStyle(el).opacity==='1')"
+    )
     page.close()
 
     for options in ({"reduced_motion": "reduce"}, {"java_script_enabled": False}):
@@ -156,4 +170,4 @@ if __name__ == "__main__":
             exercise(browser, url)
             layouts(browser, url)
         browser.close()
-        print("Studio portfolio checks passed.")
+        print("Orbit portfolio checks passed.")

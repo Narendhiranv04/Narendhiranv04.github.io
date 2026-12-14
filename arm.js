@@ -101,20 +101,86 @@ function makeToken() {
     core.addScaledVector(v, r);
     position.setXYZ(i, core.x, core.y, core.z);
   }
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#141614";
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.fillStyle = "#c5fb4d";
-  ctx.translate(128, 128);
-  for (let i = 0; i < 6; i++) {
-    ctx.fillRect(-74, -10, 148, 20);
-    ctx.rotate(Math.PI / 6);
-  }
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  return new T.Mesh(geometry, new T.MeshBasicMaterial({ map }));
+  // The forward (+Y) face of the cube is a screen. Planar local coordinates
+  // keep the picture aligned as the base turns and the camera levels out.
+  const material = new T.ShaderMaterial({
+    uniforms: {
+      film: { value: null },
+      reveal: { value: 0 },
+      frameRatio: { value: 16 / 9 },
+    },
+    vertexShader: `
+      varying vec3 p,n;
+      void main(){
+        p=position/.033;
+        n=normal;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec3 p,n;
+      uniform sampler2D film;
+      uniform float reveal,frameRatio;
+      float smoothEdge(float d){
+        float width=max(.0015,fwidth(d)*.58);
+        return 1.-smoothstep(-width,width,d);
+      }
+      void main(){
+        vec3 face=abs(n);
+        vec2 xy=face.z>.7?p.xy:face.x>.7?p.yz:vec2(-p.x,p.z);
+        float d=1.;
+        float angle=reveal*1.570796;
+        for(int i=0;i<6;i++){
+          float a=float(i)*.523599+angle;
+          vec2 pt=abs(mat2(cos(a),sin(a),-sin(a),cos(a))*xy);
+          d=min(d,max(pt.x-.077,pt.y-.575));
+        }
+        vec3 lime=vec3(.76,.98,.275);
+        float polish=pow(max(0.,dot(normalize(n),normalize(vec3(.22,.85,.65)))),12.);
+        float bevel=1.-pow(max(max(face.x,face.y),face.z),5.);
+        vec3 col=vec3(.045,.052,.045)+.065*polish+.18*bevel;
+        col+=.05*p.z+.024*(p.x+p.y);
+        col=mix(col,lime,smoothEdge(d)*(1.-smoothstep(.0,.37,reveal)));
+        if(n.y>.99){
+          vec2 uv=xy*vec2(1.,frameRatio)/1.54;
+          float rect=max(abs(uv.x),abs(uv.y));
+          float shutter=step(.001,reveal)*smoothEdge(rect-reveal*.501);
+          float edge=smoothEdge(abs(rect-.50)-.003);
+          vec3 picture=texture2D(film,uv+.5).rgb;
+          float bars=step(.501,abs(uv.y*1.77778/frameRatio));
+          col=mix(col,lime,.82*edge);
+          col=mix(col,mix(picture,vec3(.094,.098,.09),bars),shutter);
+        }
+        gl_FragColor=vec4(col,1.);
+      }`,
+  });
+  return new T.Mesh(geometry, material);
+}
+
+// A calibrated floor and target reticle share the cube's coordinate frame.
+function makeFloor() {
+  return new T.Mesh(
+    new T.PlaneGeometry(12, 12),
+    new T.ShaderMaterial({
+      depthWrite: false,
+      transparent: true,
+      uniforms: { target: { value: new T.Vector2() }, fade: { value: 1 } },
+      vertexShader: `varying vec2 v;
+    void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec2 v;
+    uniform vec2 target;
+    uniform float fade;
+    void main(){
+      vec2 delta=v-target;
+      float r=length(delta);
+      vec2 p=(fract(v*10.+.5)-.5);
+      float pix=max(.0001,fwidth(r));
+      float field=(1.-smoothstep(.008,.025,length(p)))*.27*smoothstep(-.85,.3,v.y);
+      float ring=(1.-smoothstep(.0004,.0006+pix,abs(r-.107)))*.42;
+      float ticks=(1.-smoothstep(.004,.006,abs(r-.126)))*step(.92,cos(atan(delta.y,delta.x)*48.))*.44;
+      gl_FragColor=vec4(.105,.16,.055,max(field,ring+ticks)*fade);
+    }`,
+    }),
+  );
 }
 
 function shadowPlane(size, opacity) {
@@ -164,7 +230,22 @@ export async function mount(host) {
     broad = shadowPlane(1.2, 0.26);
   foot.scale.y = 1.4;
   broad.position.x = 0.17;
-  scene.add(cube, foot, shade, broad);
+  const floor = makeFloor();
+  floor.position.z = -0.002;
+  floor.renderOrder = -1;
+  scene.add(floor, cube, foot, shade, broad);
+  let projection = 1,
+    screenAspect = 16 / 9,
+    filmLoaded = false,
+    travel = 0;
+  new T.TextureLoader().load(
+    document.querySelector("#rimor-video").poster,
+    (texture) => {
+      cube.material.uniforms.film.value = texture;
+      filmLoaded = true;
+      wake();
+    },
+  );
   let aspect = 1,
     frame = 0,
     visible = true,
@@ -219,7 +300,7 @@ export async function mount(host) {
   function draw(t) {
     frame = 0;
     if (!visible || document.hidden) return;
-    const dt = prev ? Math.min(0.08, (t - prev) * 0.001) : 0.016;
+    const dt = prev ? clamp((t - prev) * 0.001, 0, 0.08) : 0.016;
     prev = t;
     age += dt;
     const reduced = still.matches;
@@ -234,7 +315,7 @@ export async function mount(host) {
     }
     const { x, y, scroll, hover } = state;
     const s = T.MathUtils.smoothstep;
-    const pick = reduced ? 1 : s(age, 0.47, 1.58);
+    const pick = reduced ? 1 : Math.max(s(age, 0.47, 1.58), s(travel, 0, 0.36));
     const open = reduced ? 0 : 1 - s(age, 0.28, 0.48);
     const z =
       0.034 +
@@ -242,7 +323,7 @@ export async function mount(host) {
       0.083 * (reduced ? 0 : 1 - s(age, 0.02, 0.29));
     const extent = 0.59 + 0.069 * pick - 0.089 * x - 0.14 * scroll;
     const pan = -0.1 * pick + 0.32 * x - 0.39 * scroll;
-    const twist = -0.16 + 0.8 * scroll + 0.21 * x;
+    const twist = -0.16 + 0.81 * scroll + 0.21 * x;
     solve(extent, z, pan, 0.033 + 0.007 * open, twist);
     cube.position.set(
       extent * Math.cos(pan),
@@ -252,21 +333,45 @@ export async function mount(host) {
     cube.rotation.z = pan + twist;
     shade.position.set(cube.position.x, cube.position.y, 0);
     shade.scale.setScalar(0.72 + cube.position.z * 2.1);
-    const height =
+    // Dolly toward the grip. Interpolate the view volume logarithmically
+    // to keep the apparent speed even across a 30x change in magnification.
+    const lock = s(travel, 0.11, 0.64);
+    const zoom = s(travel, 0.18, 0.93);
+    const show = s(travel, 0.56, 0.81);
+    floor.material.uniforms.target.value.copy(cube.position);
+    floor.material.uniforms.fade.value = 1 - lock;
+    cube.material.uniforms.reveal.value = filmLoaded ? show : 0;
+    cube.material.uniforms.frameRatio.value = screenAspect;
+    const startHeight =
       Math.max(0.833, 1.22 / aspect) * (1 + 0.035 * scroll + 0.05 * hover);
+    const finalHeight = 0.05082 / screenAspect;
+    const height = startHeight * Math.pow(finalHeight / startHeight, zoom);
     const focus = new T.Vector3(
       0.415,
       0,
       0.304 + scroll * 0.029 + 0.016 * hover,
-    );
-    const ang = -0.18 + 0.085 * x - 0.7 * scroll;
+    ).lerp(cube.position, lock);
+    const sweep = Math.sin(Math.PI * s(travel, 0, 0.72));
+    const ang =
+      T.MathUtils.lerp(
+        -0.18 + 0.085 * x - 0.7 * scroll,
+        -cube.rotation.z,
+        lock,
+      ) -
+      0.46 * sweep;
+    const roll = 0.15 * sweep;
+    camera.up.set(Math.sin(roll), 0, Math.cos(roll));
     camera.position
-      .set(3 * Math.sin(ang), 3 * Math.cos(ang), 1.02 + 0.12 * y)
+      .set(
+        3 * Math.sin(ang),
+        3 * Math.cos(ang),
+        (1.02 + 0.12 * y) * (1 - lock) + 0.34 * sweep,
+      )
       .add(focus);
     camera.lookAt(focus);
     camera.top = height * 0.5;
     camera.bottom = -camera.top;
-    camera.right = height * aspect * 0.5;
+    camera.right = height * aspect * projection * 0.5;
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
@@ -312,8 +417,20 @@ export async function mount(host) {
     wake();
   });
   resize();
-  return (progress) => {
+  return (progress, flight = 0, stretch = 1, ratio = 16 / 9) => {
+    if (
+      input.scroll === progress &&
+      travel === flight &&
+      projection === stretch &&
+      screenAspect === ratio
+    )
+      return;
     input.scroll = progress;
-    wake();
+    travel = flight;
+    projection = stretch;
+    screenAspect = ratio;
+    if (frame) cancelAnimationFrame(frame);
+    // Match the scroll frame, including an immediate direction reversal.
+    draw(performance.now());
   };
 }

@@ -31,6 +31,7 @@
       document.documentElement.classList.add("js");
     </script>
     <script src="./assets/signature-reveal-paths.js" defer></script>
+    <script src="./motion.js" defer></script>
     <script src="./script.js" defer></script>
   </head>
   <body>
@@ -116,6 +117,7 @@
                   </p>
                   <span class="signature" aria-hidden="true"></span>
                 </div>
+                <canvas class="flow" aria-hidden="true"></canvas>
                 <h1 class="name" aria-label="Narendhiran Vijayakumar">
                   <span class="line">Narendhiran</span>
                   <span class="line">Vijayakumar</span>
@@ -261,7 +263,13 @@
                       /></svg
                   ></span>
                 </span>
-                <span class="t-foot"
+                <span class="peek" aria-hidden="true">
+                  <img src="./assets/kinetic/rimor-multi-shelf.jpg" alt="" />
+                  <img src="./assets/kinetic/rpx-poster.webp" alt="" />
+                  <span class="print" data-art="motion-art"></span>
+                  <span class="print" data-art="gait-art"></span>
+                  <img src="./assets/images/auraseg.webp" alt="" /> </span
+                ><span class="t-foot"
                   ><b>Projects</b
                   ><i
                     ><svg
@@ -606,6 +614,20 @@
           </div>
           <div class="stepper">
             <button class="prev" aria-label="Previous study">←</button>
+            <nav class="study-links" aria-label="Select study">
+              <a href="#research" aria-label="RIMOR"
+                ><img src="./assets/kinetic/rimor-multi-shelf.jpg" alt=""
+              /></a>
+              <a href="#grab" aria-label="GRAB-TAMP"
+                ><img src="./assets/kinetic/grab-living-room.jpg" alt=""
+              /></a>
+              <a href="#robust" aria-label="ROBUST-TAMP"
+                ><img src="./assets/kinetic/robust-kitchen.jpg" alt=""
+              /></a>
+              <a href="#rpx" aria-label="RPX"
+                ><img src="./assets/kinetic/rpx-poster.webp" alt=""
+              /></a>
+            </nav>
             <span class="count"></span>
             <button class="next" aria-label="Next study">→</button>
           </div>
@@ -948,6 +970,10 @@
                 ><img
                   src="./assets/images/uas-drone.webp"
                   alt=""
+                  loading="lazy" /><img
+                  class="drawing"
+                  src="./assets/images/uas-system.webp"
+                  alt=""
                   loading="lazy"
               /></span>
               <span class="card-body">
@@ -971,6 +997,10 @@
               <span class="card-media"
                 ><img
                   src="./assets/images/pixelbot-chat.webp"
+                  alt=""
+                  loading="lazy" /><img
+                  class="drawing"
+                  src="./assets/images/pixelbot-system.webp"
                   alt=""
                   loading="lazy"
               /></span>
@@ -997,6 +1027,10 @@
               <span class="card-media"
                 ><img
                   src="./assets/images/mambo-arena.webp"
+                  alt=""
+                  loading="lazy" /><img
+                  class="drawing"
+                  src="./assets/images/mambo-simulink.webp"
                   alt=""
                   loading="lazy"
               /></span>
@@ -1047,6 +1081,17 @@
               </ul>
             </div>
           </div>
+          <div class="project-controls">
+            <button aria-label="Previous projects">←</button>
+            <input
+              aria-label="Browse projects"
+              type="range"
+              min="0"
+              max="1000"
+              value="0"
+            />
+            <button aria-label="Next projects">→</button>
+          </div>
         </div>
       </section>
 
@@ -1058,39 +1103,60 @@
       >
         <div class="about-top">
           <h2 id="about-title">Path</h2>
-          <ol class="timeline">
-            <li>
-              <time>2022–26</time><strong>NIT Trichy</strong
-              ><span>B.Tech. Mechanical, CS minor</span>
-            </li>
-            <li>
-              <time>2024–25</time><strong>IIT Bombay</strong
-              ><span>AURASeg, drivable-area segmentation</span>
-            </li>
-            <li>
-              <time>2025</time><strong>Monash Malaysia</strong
-              ><span>Research intern</span>
-            </li>
-            <li>
-              <time>2025</time><strong>NTU Singapore</strong
-              ><span>Research intern</span>
-            </li>
-            <li>
-              <time>2026</time><strong>UT Dallas</strong
-              ><span>RPX benchmark, with IRVL</span>
-            </li>
-            <li>
-              <time>2026–</time><strong>IIIT Hyderabad</strong
-              ><span>Pre-doctoral researcher</span>
-            </li>
-          </ol>
+          <div class="itinerary">
+            <svg
+              class="orbit-route"
+              aria-hidden="true"
+              preserveAspectRatio="none"
+            ></svg>
+            <ol class="timeline">
+              <li>
+                <time>2022–26</time
+                ><strong><a href="#projects">NIT Trichy</a></strong
+                ><span>B.Tech. Mechanical, CS minor</span>
+              </li>
+              <li>
+                <time>2024–25</time
+                ><strong
+                  ><a href="https://arxiv.org/abs/2510.21536"
+                    >IIT Bombay</a
+                  ></strong
+                ><span>AURASeg, drivable-area segmentation</span>
+              </li>
+              <li>
+                <time>2025</time
+                ><strong><a href="#exo">Monash Malaysia</a></strong
+                ><span>Research intern</span>
+              </li>
+              <li>
+                <time>2025</time
+                ><strong><a href="#moto">NTU Singapore</a></strong
+                ><span>Research intern</span>
+              </li>
+              <li>
+                <time>2026</time><strong><a href="#rpx">UT Dallas</a></strong
+                ><span>RPX benchmark, with IRVL</span>
+              </li>
+              <li>
+                <time>2026–</time
+                ><strong><a href="#research">IIIT Hyderabad</a></strong
+                ><span>Pre-doctoral researcher</span>
+              </li>
+            </ol>
+          </div>
         </div>
         <div class="contact" id="contact">
           <span class="signature" aria-hidden="true"></span>
           <p class="tag">Open to PhD positions in robot learning</p>
-          <a class="mail" href="mailto:narendhiranv.nitt@gmail.com"
+          <a
+            class="mail"
+            aria-label="Email narendhiranv.nitt@gmail.com"
+            href="mailto:narendhiranv.nitt@gmail.com"
             >narendhiranv.nitt<wbr />@gmail.com</a
           >
+          <button class="copy-mail" aria-label="Copy email address">
+            <span class="copy-label" role="status">Copy email</span>
+          </button>
           <ul class="chips">
             <li>
               <a
@@ -1136,12 +1202,11 @@
     <dialog aria-label="Research diagram">
       <div>
         <a target="_blank" rel="noopener" href="#">Full resolution ↗</a
+        ><button class="zoom" aria-pressed="false">Zoom +</button
         ><button class="close">Close ×</button>
       </div>
-      <img alt="" />
+      <div class="loupe"><img alt="" /></div>
     </dialog>
-    <div class="shutter" aria-hidden="true">
-      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-    </div>
+    <canvas class="shutter" hidden aria-hidden="true"></canvas>
   </body>
 </html>

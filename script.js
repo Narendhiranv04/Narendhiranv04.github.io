@@ -35,7 +35,7 @@
     .then((m) => m.mount($(".stage")))
     .then((fn) => {
       arm = fn;
-      arm(intro);
+      schedule();
     })
     .catch(() => console.info("Using the static Panda render."));
   // The first section opens in place. Only the four studies move sideways.
@@ -64,64 +64,36 @@
       move: frame.offsetTop - research.offsetTop,
       sx: frame.offsetWidth / research.offsetWidth,
       sy: frame.offsetHeight / research.offsetHeight,
+      ratio: frame.offsetWidth / frame.offsetHeight,
     };
     update();
   }
   function unfold(q) {
-    const u = step(q, 0.035, 0.74);
-    const clear = q >= 1;
-    hero.style.visibility = clear ? "hidden" : "";
+    const u = step(q, 0.015, 0.52);
+    hero.style.visibility = q >= 1 ? "hidden" : "";
     hero.style.pointerEvents = q > 0.55 ? "none" : "";
     for (const [i, tile] of tiles.entries()) {
-      const f = step(q, 0.034 * i, 0.52 + 0.04 * i);
-      tile.style.opacity = 1 - f;
+      const f = step(q, 0.026 * i, 0.41 + 0.036 * i);
+      const lift = i < 3 ? -1 : 1;
+      tile.style.opacity = 1 - step(f, 0.34, 0.96);
       tile.style.transform = f
-        ? "translate3d(" +
-          (i + 1) * 4 * f +
-          "%," +
-          (i < 3 ? -24 : 18) * f +
-          "%," +
-          -300 * f +
-          "px) rotateX(" +
-          (i < 3 ? 65 : -62) * f +
-          "deg) rotateY(" +
-          -38 * f +
-          "deg)"
+        ? `translate3d(${(i + 1) * 3 * f}%,${lift * 24 * f}%,${-390 * f}px) rotateX(${-lift * 65 * f}deg) rotateY(${-30 * f}deg)`
         : "";
     }
+    const sx = lerp(1, box.sx, u),
+      sy = lerp(1, box.sy, u);
     research.style.transform = q
-      ? "translateY(" +
-        box.move * u +
-        "px) scale(" +
-        lerp(1, box.sx, u) +
-        "," +
-        lerp(1, box.sy, u) +
-        ")"
+      ? `translateY(${box.move * u}px) scale(${sx},${sy})`
       : "";
-    for (const node of all(".t-foot,.scroll-tip", research))
-      node.style.opacity = 1 - step(q, 0.04, 0.35);
-    const slit = step(q, 0.57, 0.98);
-    research.style.maskImage = slit
-      ? "linear-gradient(100deg,transparent " +
-        (-30 + 130 * slit) +
-        "%,black " +
-        130 * slit +
-        "%),repeating-linear-gradient(100deg,black 0 " +
-        (1 - slit) * 7 +
-        "%,transparent " +
-        (1 - slit) * 7 +
-        "% 7%)"
-      : "";
-    research.style.opacity = 1 - step(q, 0.72, 0.99);
-    // On phones the arm turns with the scroll while the grid stays in flow.
+    for (const label of all(".t-foot,.scroll-tip", research))
+      label.style.opacity = 1 - step(q, 0.035, 0.24);
+    research.style.opacity = 1 - step(q, arm ? 0.9 : 0.56, 1);
+    intro = q;
     const pose =
       pinned || still.matches
         ? q
         : step(scrollY, 0, research.offsetTop + research.offsetHeight / 2);
-    if (intro !== pose) {
-      intro = pose;
-      arm?.(pose);
-    }
+    arm?.(pose, q, sx / sy, box.ratio);
   }
   function counter(i) {
     if (active === i) return;
@@ -131,6 +103,11 @@
     $(".prev").disabled = i === 0;
     $(".next").disabled = i === works.length - 1;
   }
+  const panels = works.map((work) => ({
+    movie: $(".cinema", work),
+    info: $(".work-info", work),
+    video: $("video", work),
+  }));
   function update() {
     queued = false;
     const y = scrollY;
@@ -144,19 +121,18 @@
       (pinned ? main.x : reel.scrollLeft) /
       Math.max(1, works[1].offsetLeft - works[0].offsetLeft);
     counter(clamp(Math.round(index), works.length - 1));
-    const show = pinned ? step(q, 0.64, 1) : 1;
+    const show = pinned ? step(q, 0.38, 0.85) : 1;
     stepper.style.opacity = show;
     stepper.style.visibility = show < 0.1 ? "hidden" : "";
     for (const [i, node] of works.entries()) {
       const d = still.matches
         ? 0
         : Math.max(-1, Math.min(1, i - index)) * (pinned ? 1 : 0.52);
-      const movie = $(".cinema", node),
-        info = $(".work-info", node);
-      const visible = !pinned || i !== 0 || q > 0.53;
+      const { movie, info, video } = panels[i];
+      const visible = !pinned || i !== 0 || q > 0.38;
       node.style.opacity = visible ? "" : "0";
       node.style.pointerEvents = visible ? "" : "none";
-      movie.style.opacity = i === 0 && pinned ? step(q, 0.53, 0.72) : 1;
+      movie.style.opacity = i === 0 && pinned ? step(q, 0.56, 0.86) : 1;
       movie.style.transform = d
         ? "perspective(1700px) rotateY(" +
           -24 * d +
@@ -166,11 +142,25 @@
         : "";
       info.style.opacity = i === 0 ? show : 1;
       info.style.transform = "translateY(" + ((1 - show) * 24 + d * 10) + "%)";
-      const video = $("video", node);
+      for (const [j, part] of [...info.children].entries()) {
+        const t = pinned
+          ? 1 -
+            step(
+              i === 0 ? q : 1 - Math.abs(d),
+              0.29 + 0.078 * j,
+              0.65 + 0.085 * j,
+            )
+          : 0;
+        part.style.transform = t
+          ? `translateY(${t * 44}px) rotateX(${t * 56}deg)`
+          : "";
+        part.style.opacity = pinned ? 1 - t : 1;
+      }
+
       if (video)
         controlVideo(
           video,
-          visible && (!pinned || q > 0.67) && Math.abs(index - i) < 0.55,
+          visible && (!pinned || q > 0.979) && Math.abs(index - i) < 0.55,
         );
     }
     const entering = step(
@@ -214,7 +204,7 @@
       }
     }
     const timeline = $(".timeline");
-    timeline.style.setProperty(
+    $(".itinerary").style.setProperty(
       "--draw",
       still.matches
         ? 1
@@ -238,9 +228,18 @@
                 ? "research"
                 : "";
     for (const a of all(".bar nav a")) {
-      if (a.hash === "#" + current) a.setAttribute("aria-current", "location");
-      else a.removeAttribute("aria-current");
+      if (a.hash === "#" + current) {
+        if (!a.hasAttribute("aria-current"))
+          a.setAttribute("aria-current", "location");
+      } else a.removeAttribute("aria-current");
     }
+    projectProgress();
+    orbit.scroll(
+      clamp(y / Math.max(1, root.scrollHeight - innerHeight)),
+      index,
+      q,
+      pinned,
+    );
     $(".meter-fill").style.setProperty(
       "--progress",
       clamp(y / Math.max(1, root.scrollHeight - innerHeight)),
@@ -266,7 +265,44 @@
       : 0;
     return t.start + t.lead + t.travel * clamp(distance / (t.width || 1));
   }
+  // Give the camera time to travel through the grip on a deliberate jump.
+  // Manual scrolling always takes over from the current pose.
+  let dolly = 0;
+  function stopDolly() {
+    if (dolly) cancelAnimationFrame(dolly);
+    dolly = 0;
+  }
+  for (const type of [
+    "wheel",
+    "touchstart",
+    "keydown",
+    "pointerdown",
+    "resize",
+  ])
+    addEventListener(type, stopDolly, { passive: true, capture: true });
+  still.addEventListener("change", stopDolly);
   function go(el, behavior = motion()) {
+    stopDolly();
+    const target = destination(el);
+    if (
+      pinned &&
+      behavior === "smooth" &&
+      scrollY <= main.lead &&
+      target <= main.lead &&
+      Math.abs(scrollY - target) > 60
+    ) {
+      const start = scrollY,
+        begin = performance.now();
+      const duration = 520 + (830 * Math.abs(target - start)) / main.lead;
+      function move(ms) {
+        const f = clamp((ms - begin) / duration);
+        const t = f - Math.sin(2 * Math.PI * f) * 0.1;
+        scrollTo({ top: lerp(start, target, t), behavior: "instant" });
+        dolly = f < 1 ? requestAnimationFrame(move) : 0;
+      }
+      dolly = requestAnimationFrame(move);
+      return;
+    }
     if (!pinned) {
       const panel = el.closest(".panel");
       const view = el.closest(".work")
@@ -286,55 +322,28 @@
         view.scrollTo({ left, behavior });
       }
     }
-    scrollTo({ top: destination(el), behavior });
+    scrollTo({ top: target, behavior });
   }
-  // Short shutter cut for cross-page jumps. Direct scroll stays reversible.
+  // Adjacent destinations share a continuous camera move.
+  // Cross-section jumps change the underlying layout during the iris closure.
   let cutting = false;
-  function navigate(el) {
+  function navigate(el, event) {
+    orbit.hidePhoto();
+    const distance = Math.abs(destination(el) - scrollY);
     if (
       still.matches ||
-      Math.abs(destination(el) - scrollY) < innerHeight * 1.35
+      distance < innerHeight * 1.35 ||
+      event.target.closest(".study-links")
     ) {
       go(el);
       return;
     }
-    if (cutting) return;
     cutting = true;
-    const bars = all(".shutter i");
-    const reverse = destination(el) < scrollY;
-    for (const [i, bar] of bars.entries()) {
-      bar.style.background = el.closest("#projects")
-        ? "var(--lilac)"
-        : "var(--lime)";
-      bar.animate(
-        [
-          {
-            transform: "scaleY(0)",
-            transformOrigin: reverse ? "bottom" : "top",
-          },
-          {
-            transform: "scaleY(1)",
-            transformOrigin: reverse ? "bottom" : "top",
-            offset: 0.38,
-          },
-          {
-            transform: "scaleY(1)",
-            transformOrigin: reverse ? "top" : "bottom",
-            offset: 0.62,
-          },
-          {
-            transform: "scaleY(0)",
-            transformOrigin: reverse ? "top" : "bottom",
-          },
-        ],
-        { duration: 710, delay: 12 * i, easing: "cubic-bezier(.55,0,.38,1)" },
-      );
-    }
-    setTimeout(() => {
+    orbit.aperture(el, { x: event.clientX, y: event.clientY }, () => {
       go(el, "instant");
-      schedule();
+      update();
       cutting = false;
-    }, 387);
+    });
   }
   document.addEventListener("click", (e) => {
     const a = e.target.closest('a[href^="#"]');
@@ -352,7 +361,7 @@
       update();
       el.tabIndex = -1;
       el.focus({ preventScroll: true });
-    } else navigate(el);
+    } else navigate(el, e);
   });
   function restore() {
     const el = document.getElementById(location.hash.slice(1));
@@ -392,6 +401,124 @@
       },
       { passive: false },
     );
+
+  // A continuous scroll coordinate drives the slider, keyboard and mouse drag.
+  // Only capture a mouse gesture after it clearly moves horizontally.
+  const slider = $(".project-controls input"),
+    [previousProject, nextProject] = all(".project-controls button");
+  function projectProgress() {
+    const max = pinned
+      ? side.width
+      : side.pin.scrollWidth - side.pin.clientWidth;
+    const offset = pinned ? side.x : side.pin.scrollLeft;
+    const ratio = max ? clamp(offset / max) : 0;
+    slider.value = Math.round(ratio * 1000);
+    slider.style.setProperty("--at", ratio * 100 + "%");
+    slider.setAttribute("aria-valuetext", Math.round(ratio * 100) + "%");
+    previousProject.disabled = ratio < 0.002;
+    nextProject.disabled = ratio > 0.998;
+  }
+  function slide(to, behavior) {
+    if (pinned)
+      scrollTo({ top: side.start + clamp(to) * side.travel, behavior });
+    else
+      side.pin.scrollTo({
+        left: clamp(to) * (side.pin.scrollWidth - side.pin.clientWidth),
+        behavior,
+      });
+  }
+  function skipProject(dir) {
+    const cards = all(".panel", side.track);
+    const max = pinned
+      ? side.width
+      : side.pin.scrollWidth - side.pin.clientWidth;
+    const x = pinned ? side.x : side.pin.scrollLeft;
+    const stops = cards.map((node) =>
+      Math.min(max, node.offsetLeft - cards[0].offsetLeft),
+    );
+    stops.push(max);
+    const next =
+      dir > 0
+        ? stops.find((stop) => stop > x + 3)
+        : stops.reverse().find((stop) => stop < x - 3);
+    if (next !== undefined) slide(next / max, motion());
+  }
+  slider.oninput = () => slide(slider.value / 1000, "instant");
+  previousProject.onclick = () => skipProject(-1);
+  nextProject.onclick = () => skipProject(1);
+  side.pin.addEventListener("scroll", schedule, { passive: true });
+  for (const t of [main, side]) {
+    let grip = null,
+      suppress = false;
+    t.track.addEventListener("dragstart", (e) => {
+      if (pinned && e.target.closest(".card,.cinema,.club")) e.preventDefault();
+    });
+    t.track.addEventListener("pointerdown", (e) => {
+      if (
+        !pinned ||
+        e.pointerType !== "mouse" ||
+        e.button !== 0 ||
+        e.target.closest("button,input,.transport")
+      )
+        return;
+      suppress = false;
+      if (!e.target.closest(".card,.cinema,.club")) return;
+      grip = { x: e.clientX, y: e.clientY, offset: t.x, id: e.pointerId };
+    });
+    t.track.addEventListener("pointermove", (e) => {
+      if (!grip || grip.id !== e.pointerId) return;
+      if (e.buttons !== 1) {
+        grip = null;
+        return;
+      }
+      const dx = grip.x - e.clientX;
+      if (!suppress) {
+        if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(grip.y - e.clientY))
+          return;
+        t.track.setPointerCapture(e.pointerId);
+        t.track.classList.add("dragging");
+        suppress = true;
+      }
+      const fraction = clamp((grip.offset + dx * 1.34) / t.width);
+      scrollTo({
+        top: t.start + t.lead + t.travel * fraction,
+        behavior: "instant",
+      });
+    });
+    const end = (e) => {
+      if (!grip || e.pointerId !== grip.id) return;
+      const delta = grip.x - e.clientX;
+      const first = Math.round((grip.offset / main.width) * (works.length - 1));
+      grip = null;
+      t.track.classList.remove("dragging");
+      if (!suppress) return;
+      if (t === main)
+        go(
+          works[
+            clamp(
+              first + (Math.abs(delta) > 65 ? Math.sign(delta) : 0),
+              works.length - 1,
+            )
+          ],
+        );
+      setTimeout(() => (suppress = false), 40);
+    };
+    t.track.addEventListener("pointerup", end);
+    t.track.addEventListener("pointercancel", end);
+    t.track.addEventListener("pointerleave", () => {
+      if (!suppress) grip = null;
+    });
+    t.track.addEventListener(
+      "click",
+      (e) => {
+        if (!suppress) return;
+        e.stopPropagation();
+        e.preventDefault();
+      },
+      true,
+    );
+  }
+
   function advance(dir) {
     const next = active + dir;
     if (next < 0) go(hero);
@@ -518,12 +645,25 @@
       if (image.getAttribute("src") === li.dataset.thumb) return;
       if (!still.matches) {
         const sheet = image.cloneNode();
+        sheet.alt = "";
         sheet.style.cssText = "position:absolute;inset:0;z-index:2";
         preview.append(sheet);
         sheet.animate(
           [
-            { transform: "none" },
-            { transform: "translate(108%,-26%) rotate(14deg)" },
+            {
+              transform: "perspective(1100px) rotateY(0deg)",
+              transformOrigin: "left",
+            },
+            {
+              transform: "perspective(1100px) rotateY(-67deg)",
+              transformOrigin: "left",
+              offset: 0.68,
+            },
+            {
+              transform: "perspective(1100px) rotateY(-97deg)",
+              transformOrigin: "left",
+              opacity: 0,
+            },
           ],
           { duration: 520, easing: "cubic-bezier(.2,.75,.2,1)" },
         ).onfinish = () => sheet.remove();
@@ -536,30 +676,6 @@
       );
     };
   }
-  const dialog = $("dialog");
-  for (const link of all(".work-fig,.preview"))
-    link.onclick = (e) => {
-      if (e.metaKey || e.shiftKey || e.ctrlKey) return;
-      e.preventDefault();
-      $("img", dialog).src = link.href;
-      $("img", dialog).alt =
-        $("img", link).alt || link.getAttribute("aria-label");
-      $("a", dialog).href = link.href;
-      dialog.showModal();
-      if (!still.matches)
-        dialog.animate(
-          [
-            { opacity: 0, transform: "translateY(6vh) scale(.85)" },
-            { opacity: 1, transform: "none" },
-          ],
-          { duration: 420, easing: "cubic-bezier(.15,.85,.28,1)" },
-        );
-    };
-  $(".close").onclick = () => dialog.close();
-  dialog.onclick = (e) => {
-    if (e.target === dialog) dialog.close();
-  };
-
   // Reprint the portrait as a field of type in a travelling circular aperture.
   // Sample it once per size. Only the mask moves while the pointer is over it.
   const portrait = $(".t-img"),
@@ -607,8 +723,8 @@
     printPortrait();
     if (!plate) return;
     const r = portrait.getBoundingClientRect();
-    plate.style.setProperty("--mx", e.clientX - r.left + "px");
-    plate.style.setProperty("--my", e.clientY - r.top + "px");
+    portrait.style.setProperty("--mx", e.clientX - r.left + "px");
+    portrait.style.setProperty("--my", e.clientY - r.top + "px");
   });
   new ResizeObserver(() => {
     plate?.remove();
@@ -780,6 +896,7 @@
       fs = Math.min(fs, innerH / (2 * 0.8));
     }
     name.style.setProperty("--fs", `${Math.floor(fs * 0.99)}px`);
+    orbit.fit();
   }
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
   let centers = [];
@@ -835,20 +952,33 @@
   fitName();
   layout();
   if (!still.matches && !location.hash) {
+    const entrances = [];
     for (const [i, el] of all(".tile").entries()) {
-      el.animate(
-        [
-          { clipPath: "inset(100% 0 0 round 22px)" },
-          { clipPath: "inset(0 0 0 round 0px)" },
-        ],
-        {
-          duration: 750,
-          delay: [0, 85, 170, 80, 165, 250][i],
-          easing: "cubic-bezier(.2,.8,.16,1)",
-          fill: "backwards",
-        },
+      const left = [-1, 1, 1, -1, 1, 1][i];
+      entrances.push(
+        el.animate(
+          [
+            {
+              transform: `perspective(1300px) translate3d(${-left * 22}%,${i > 2 ? -20 : 20}%,-400px) rotateY(${left * 69}deg) rotateX(${i > 2 ? -14 : 14}deg)`,
+              opacity: 0,
+            },
+            { opacity: 1, offset: 0.42 },
+            { transform: "none", opacity: 1 },
+          ],
+          {
+            duration: 910,
+            delay: [0, 85, 145, 48, 112, 198][i],
+            easing: "cubic-bezier(.17,.9,.19,1)",
+            fill: "backwards",
+          },
+        ),
       );
     }
+    addEventListener(
+      "scroll",
+      () => entrances.forEach((animation) => animation.cancel()),
+      { once: true, passive: true },
+    );
     for (const [i, ch] of chars.entries()) {
       ch.animate(
         [
