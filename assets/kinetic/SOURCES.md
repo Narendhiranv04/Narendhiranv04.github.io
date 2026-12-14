@@ -13,4 +13,6 @@ Retrieved December 9, 2026. Project assets are used in the author's own portfoli
 - Archivo variable font: https://github.com/google/fonts/tree/main/ofl/archivo, subset to Latin as WOFF2 (SIL Open Font License, `../fonts/Archivo-OFL.txt`).
 - DM Mono: existing locally hosted font and OFL license.
 
-Design references: https://www.bigdirty.agency/, https://timvandamme.com/, https://www.mackenziechild.me/. They informed the sideways panel sequence, paper texture, and condensed type. No code, imagery, or text was copied.
+The original six-tile grid, condensed Archivo lettering, links and research materials come from the owner's existing portfolio at commit 1f35cb2. See [research figures and clips](../figures/SOURCES.md) and [robot geometry and renderer](../panda/NOTICE.md).
+
+The signature strokes, portrait and folder photos come from the owner's repository. The arm animation, shaders, star motif, folder and type treatment are custom to this branch. The Moto and gait illustrations adapt the original SVG drawings on the owner's Blueprint branch.

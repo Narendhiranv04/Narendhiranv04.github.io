@@ -1,0 +1,319 @@
+import * as T from "./assets/panda/three.js";
+
+// Quantized local-space vertices of the Panda visual meshes, grouped by link.
+// See assets/panda/NOTICE.md for the source, transforms and license.
+async function loadModel() {
+  const [spec, response] = await Promise.all([
+    fetch("./assets/panda/structure.json").then((r) => r.json()),
+    fetch("./assets/panda/surface.gz"),
+  ]);
+  const blob = await response.blob();
+  const magic = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  const data =
+    magic[0] === 31 && magic[1] === 139
+      ? await new Response(
+          blob.stream().pipeThrough(new DecompressionStream("gzip")),
+        ).arrayBuffer()
+      : await blob.arrayBuffer();
+  let offset = 0;
+  for (const part of spec) {
+    const packed = new Int16Array(data, offset, part.vertices * 7);
+    offset += packed.byteLength;
+    const indices = new Uint16Array(data, offset, part.indices);
+    offset += indices.byteLength;
+    const pos = new Float32Array(part.vertices * 3),
+      normals = new Float32Array(pos.length);
+    const tone = new Float32Array(part.vertices);
+    for (let i = 0; i < part.vertices; i++) {
+      for (let j = 0; j < 3; j++) {
+        pos[3 * i + j] = packed[7 * i + j] / 60000;
+        normals[3 * i + j] = packed[7 * i + 3 + j] / 32767;
+      }
+      tone[i] = packed[7 * i + 6] / 3;
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new T.BufferAttribute(normals, 3));
+    g.setAttribute("tone", new T.BufferAttribute(tone, 1));
+    g.setIndex(new T.BufferAttribute(indices, 1));
+    part.geometry = g;
+  }
+  return spec;
+}
+
+// View-space strip lights, soft occlusion at the joints and green floor bounce.
+const vertexShader = `
+attribute float tone;
+varying float colorIndex;
+varying vec3 N, P;
+void main(){
+  P=(modelMatrix*vec4(position,1.)).xyz;
+  N=normalMatrix*normal;
+  colorIndex=tone;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+}`;
+const fragmentShader = `
+varying float colorIndex;
+varying vec3 N,P;
+uniform vec3 joints[6];
+float strip(vec3 d,vec3 l,float s){
+ return pow(max(0.,dot(d,normalize(l))),s);
+}
+void main(){
+ vec3 n=normalize(N);
+ vec3 r=reflect(vec3(0.,0.,-1.),n);
+ vec3 key=normalize(vec3(-.55,.8,.5));
+ float diffuse=.47+.465*dot(n,key);
+ float fresnel=pow(1.-abs(n.z),3.);
+ float ao=1.;
+ for(int i=0;i<6;i++){
+   vec3 delta=joints[i]-P;
+   float dist=length(delta);
+   float incidence=dot(normalize((viewMatrix*vec4(delta,0.)).xyz),n);
+   ao*=1.-max(0.,incidence)*.7*(1.-smoothstep(.055,.21,dist));
+ }
+ float reflection=.42*strip(r,key,12.)+.85*strip(r,vec3(.74,.29,-.7),9.)+.44*strip(r,vec3(-.3,.22,-1.),14.);
+ reflection+=.36*smoothstep(.955,.989,abs(r.x*.96+r.y*.28))*smoothstep(-.5,.3,r.z);
+ float occlusion=.69+.31*smoothstep(0.,.07,P.z);
+ float shadow=ao*occlusion;
+ float dark=step(.58,colorIndex);
+ vec3 shell=mix(vec3(.018,.021,.024)+vec3(.065,.072,.082)*diffuse,
+   mix(vec3(.13,.14,.152),vec3(.99,.99,.99),diffuse),dark);
+ vec3 color=(shell+reflection*mix(.85,.64,dark)+fresnel*.32)*shadow;
+ float ground=max(0.,-n.y-.14);
+ color+=vec3(.26,.34,.04)*ground*(.2+.8*shadow)*(.42+.58*dark);
+ color+=vec3(.014)*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.067,.0058))))-.5);
+ gl_FragColor=vec4(color,1.);
+}`;
+
+function makeToken() {
+  const side = 0.033,
+    r = 0.006;
+  const geometry = new T.BoxGeometry(2 * side, 2 * side, 2 * side, 18, 18, 18);
+  const { position, normal } = geometry.attributes;
+  const v = new T.Vector3(),
+    core = new T.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    v.fromBufferAttribute(position, i);
+    core.copy(v).clampScalar(-side + r, side - r);
+    v.sub(core).normalize();
+    normal.setXYZ(i, v.x, v.y, v.z);
+    core.addScaledVector(v, r);
+    position.setXYZ(i, core.x, core.y, core.z);
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#141614";
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = "#c5fb4d";
+  ctx.translate(128, 128);
+  for (let i = 0; i < 6; i++) {
+    ctx.fillRect(-74, -10, 148, 20);
+    ctx.rotate(Math.PI / 6);
+  }
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  return new T.Mesh(geometry, new T.MeshBasicMaterial({ map }));
+}
+
+function shadowPlane(size, opacity) {
+  return new T.Mesh(
+    new T.PlaneGeometry(size, size),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `varying vec2 coord;
+ void main(){coord=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec2 coord;
+ void main(){gl_FragColor=vec4(.09,.13,.0,${opacity.toFixed(3)}*pow(max(0.,1.-length(coord)*2.),2.));}`,
+    }),
+  );
+}
+
+export async function mount(host) {
+  const spec = await loadModel();
+  const renderer = new T.WebGLRenderer({
+    alpha: true,
+    antialias: true,
+    powerPreference: "low-power",
+  });
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 15);
+  camera.up.set(0, 0, 1);
+  const centers = Array.from({ length: 6 }, () => new T.Vector3());
+  const material = new T.ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    uniforms: { joints: { value: centers } },
+  });
+  const joints = {};
+  for (const { pos, quat, name, parent, geometry } of spec) {
+    const socket = new T.Group(),
+      axis = new T.Group();
+    socket.position.fromArray(pos);
+    socket.quaternion.set(quat[1], quat[2], quat[3], quat[0]).normalize();
+    (joints[parent] || scene).add(socket);
+    socket.add(axis);
+    axis.add(new T.Mesh(geometry, material));
+    joints[name] = axis;
+  }
+  const cube = makeToken(),
+    foot = shadowPlane(0.5, 0.9),
+    shade = shadowPlane(0.29, 0.63),
+    broad = shadowPlane(1.2, 0.26);
+  foot.scale.y = 1.4;
+  broad.position.x = 0.17;
+  scene.add(cube, foot, shade, broad);
+  let aspect = 1,
+    frame = 0,
+    visible = true,
+    prev = 0,
+    age = 0,
+    ready = false;
+  const still = matchMedia("(prefers-reduced-motion:reduce)");
+  const input = { x: 0, y: 0, scroll: 0, hover: 0 };
+  const state = { ...input };
+  const clamp = T.MathUtils.clamp;
+  // Solve the two-link shoulder/elbow triangle in the rotating base plane.
+  // The wrist cancels the pitch, keeping the fingers vertical over the token.
+  function solve(x, h, yaw, opening, twist) {
+    const dx = x - 0.088,
+      dz = h + 0.235 - 0.333;
+    const a = Math.hypot(0.0825, 0.316),
+      b = Math.hypot(0.0825, 0.384);
+    const elbow = Math.acos(
+      clamp((dx * dx + dz * dz - a * a - b * b) / (2 * a * b), -1, 1),
+    );
+    const shoulder =
+      Math.atan2(dx, dz) -
+      Math.atan2(b * Math.sin(elbow), a + b * Math.cos(elbow)) -
+      Math.atan2(0.0825, 0.316);
+    const bend = elbow + Math.atan2(0.0825, 0.316) + Math.atan2(0.0825, 0.384);
+    const q = [
+      0,
+      yaw,
+      shoulder,
+      0,
+      -bend,
+      0,
+      shoulder + bend,
+      -Math.PI / 4 - twist,
+    ];
+    for (let i = 1; i <= 7; i++) joints["link" + i].rotation.z = q[i];
+    joints.left_finger.position.y = joints.right_finger.position.y = opening;
+    for (const [i, id] of [
+      "link1",
+      "link2",
+      "link4",
+      "link6",
+      "link7",
+      "hand",
+    ].entries())
+      joints[id].getWorldPosition(centers[i]);
+  }
+  function wake() {
+    if (!frame && visible && !document.hidden)
+      frame = requestAnimationFrame(draw);
+  }
+  function draw(t) {
+    frame = 0;
+    if (!visible || document.hidden) return;
+    const dt = prev ? Math.min(0.08, (t - prev) * 0.001) : 0.016;
+    prev = t;
+    age += dt;
+    const reduced = still.matches;
+    let moving = false;
+    for (const key in state) {
+      const delta = input[key] - state[key];
+      if (reduced || Math.abs(delta) < 0.0004) state[key] = input[key];
+      else {
+        state[key] += delta * (1 - Math.exp(-dt * 11));
+        moving = true;
+      }
+    }
+    const { x, y, scroll, hover } = state;
+    const s = T.MathUtils.smoothstep;
+    const pick = reduced ? 1 : s(age, 0.47, 1.58);
+    const open = reduced ? 0 : 1 - s(age, 0.28, 0.48);
+    const z =
+      0.034 +
+      pick * (0.158 + 0.056 * hover + 0.053 * y + 0.01 * scroll) +
+      0.083 * (reduced ? 0 : 1 - s(age, 0.02, 0.29));
+    const extent = 0.59 + 0.069 * pick - 0.089 * x - 0.14 * scroll;
+    const pan = -0.1 * pick + 0.32 * x - 0.39 * scroll;
+    const twist = -0.16 + 0.8 * scroll + 0.21 * x;
+    solve(extent, z, pan, 0.033 + 0.007 * open, twist);
+    cube.position.set(
+      extent * Math.cos(pan),
+      extent * Math.sin(pan),
+      Math.min(z, 0.034 + pick * 2),
+    );
+    cube.rotation.z = pan + twist;
+    shade.position.set(cube.position.x, cube.position.y, 0);
+    shade.scale.setScalar(0.72 + cube.position.z * 2.1);
+    const height =
+      Math.max(0.833, 1.22 / aspect) * (1 + 0.035 * scroll + 0.05 * hover);
+    const focus = new T.Vector3(
+      0.415,
+      0,
+      0.304 + scroll * 0.029 + 0.016 * hover,
+    );
+    const ang = -0.18 + 0.085 * x - 0.7 * scroll;
+    camera.position
+      .set(3 * Math.sin(ang), 3 * Math.cos(ang), 1.02 + 0.12 * y)
+      .add(focus);
+    camera.lookAt(focus);
+    camera.top = height * 0.5;
+    camera.bottom = -camera.top;
+    camera.right = height * aspect * 0.5;
+    camera.left = -camera.right;
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+    if (!ready) {
+      ready = true;
+      host.classList.add("ready");
+    }
+    if (moving || (!reduced && age < 1.65)) wake();
+  }
+  function resize() {
+    const w = host.clientWidth,
+      h = host.clientHeight;
+    if (!w || !h) return;
+    aspect = w / h;
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio * 1.25));
+    renderer.setSize(w, h, false);
+    wake();
+  }
+  host.append(renderer.domElement);
+  new ResizeObserver(resize).observe(host);
+  new IntersectionObserver((entries) => {
+    visible = entries.at(-1).isIntersecting;
+    prev = 0;
+    wake();
+  }).observe(host);
+  document.addEventListener("visibilitychange", wake);
+  renderer.domElement.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    host.classList.remove("ready");
+    ready = false;
+  });
+  renderer.domElement.addEventListener("webglcontextrestored", wake);
+  host.addEventListener("pointermove", (e) => {
+    if (still.matches || e.pointerType === "touch") return;
+    const box = host.getBoundingClientRect();
+    input.x = clamp((2 * (e.clientX - box.left)) / box.width - 1, -1, 1);
+    input.y = clamp(1 - (2 * (e.clientY - box.top)) / box.height, -1, 1);
+    input.hover = 1;
+    wake();
+  });
+  host.addEventListener("pointerleave", () => {
+    input.x = input.y = input.hover = 0;
+    wake();
+  });
+  resize();
+  return (progress) => {
+    input.scroll = progress;
+    wake();
+  };
+}
